@@ -65,13 +65,11 @@ function roundLine(r) {
   return `<li>${line}</li>`;
 }
 
-function popupHtml(c) {
-  const shown = c.rounds.slice(0, 10);
-  const more = c.rounds.length - shown.length;
-  return `<strong>${esc(c.courseName)}</strong><br>
-    ${esc(c.clubName)} · ${c.rounds.length} ${c.rounds.length === 1 ? "rond" : "ronder"}
-    <ul class="rounds">${shown.map(roundLine).join("")}</ul>
-    ${more > 0 ? `<small>… och ${more} till</small>` : ""}`;
+function roundsListHtml(rounds) {
+  const shown = rounds.slice(0, 10);
+  const more = rounds.length - shown.length;
+  return `<ul class="rounds">${shown.map(roundLine).join("")}</ul>` +
+    (more > 0 ? `<small>… och ${more} till</small>` : "");
 }
 
 function renderMap(data) {
@@ -91,7 +89,12 @@ function renderMap(data) {
     L.circleMarker(c.coords, {
       radius: 6 + Math.min(12, (c.rounds.length - 1) * 2),
       color: "#4a5630", weight: 2, fillColor: "#5c6b3c", fillOpacity: 0.6,
-    }).addTo(map).bindPopup(popupHtml(c), { maxWidth: 320 });
+    }).addTo(map)
+      .bindTooltip(`${esc(c.courseName)} · ${c.rounds.length} ronder`)
+      .on("click", () => {
+        if (J) clearTimeout(J.timer);  // a click takes over from the playback
+        showJourneyCard(courseStop(c));
+      });
   }
   if (placed.length) {
     map.fitBounds(L.latLngBounds(placed.map((c) => c.coords)).pad(0.2));
@@ -121,12 +124,13 @@ function journeyWaypoints(data) {
       prev.visits += 1;
       prev.date = v.date;   // the streak's latest round is the one shown
       prev.round = v.round;
+      prev.rounds.unshift(v.round);  // newest first, as elsewhere
       for (const name of v.partners) {
         if (!prev.partners.includes(name)) prev.partners.push(name);
       }
       continue;
     }
-    stops.push({ ...v, visits: 1, partners: [...v.partners] });
+    stops.push({ ...v, visits: 1, partners: [...v.partners], rounds: [v.round] });
   }
   return stops;
 }
@@ -192,30 +196,75 @@ function tileCoords(lat, lon, z) {
   };
 }
 
-// The 5×5 tile block the camera will sit on at each stop, plus one zoom level
-// out for the pull-back through the leg.
-function stopTileUrls(stop) {
-  const urls = [];
-  for (const z of [STOP_ZOOM, STOP_ZOOM - 1]) {
-    const { x, y, n } = tileCoords(stop.coords[0], stop.coords[1], z);
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dy = -2; dy <= 2; dy++) {
-        const tx = ((x + dx) % n + n) % n;
-        const ty = y + dy;
-        if (ty < 0 || ty >= n) continue;
-        urls.push(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`);
-      }
-    }
-  }
-  return urls;
+function tileUrl(z, x, y) {
+  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 }
 
-function preloadJourney(stops) {
-  const urls = stops.flatMap((s) => [
-    aerialUrl(s.coords[0], s.coords[1]),
-    ...stopTileUrls(s),
-  ]);
-  return Promise.all(urls.map(preloadImage));
+// The block of tiles around a point at one zoom level.
+function tilesAround(lat, lon, z, ring, out) {
+  const { x, y, n } = tileCoords(lat, lon, z);
+  for (let dx = -ring; dx <= ring; dx++) {
+    for (let dy = -ring; dy <= ring; dy++) {
+      const ty = y + dy;
+      if (ty < 0 || ty >= n) continue;
+      out.add(tileUrl(z, ((x + dx) % n + n) % n, ty));
+    }
+  }
+}
+
+const EASE = (f) => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
+const legZoom = (wide, f) => STOP_ZOOM + (wide - STOP_ZOOM) * Math.sin(Math.PI * f);
+
+// Exactly the tiles this leg's camera will display: position and zoom are
+// coupled, so close-up tiles are only needed near the leg's endpoints. Walking
+// the real camera path costs a fraction of blanket-caching every zoom level.
+function legTileUrls(a, b, wide) {
+  const urls = new Set();
+  for (let f = 0; f <= 1.0001; f += 0.02) {
+    const e = EASE(f);
+    tilesAround(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e,
+                Math.round(legZoom(wide, f)), 2, urls);  // ring 2 fills a viewport
+  }
+  return [...urls];
+}
+
+function stopTileUrls(stop) {
+  const urls = new Set();
+  tilesAround(stop.coords[0], stop.coords[1], STOP_ZOOM, 2, urls);
+  return [...urls];
+}
+
+// OSM's tile policy forbids bulk downloading: fetch a few at a time, and only
+// what the next leg needs, while the card is being read.
+const PRELOAD_CONCURRENCY = 6;
+
+async function preloadAll(urls, onProgress) {
+  let done = 0;
+  let next = 0;
+  async function worker() {
+    while (next < urls.length) {
+      await preloadImage(urls[next++]);
+      if (onProgress) onProgress(++done, urls.length);
+    }
+  }
+  await Promise.all(Array.from({ length: PRELOAD_CONCURRENCY }, worker));
+}
+
+// A clicked marker gets the same card the journey shows, built from that
+// course's most recent round.
+function courseStop(course) {
+  const latest = course.rounds[0];  // rounds are newest-first
+  const partners = [];
+  for (const r of course.rounds) {
+    for (const p of r.partners) {
+      if (!partners.includes(p.name)) partners.push(p.name);
+    }
+  }
+  return {
+    coords: course.coords, name: course.courseName, club: course.clubName,
+    date: latest.date, visits: course.rounds.length, round: latest, partners,
+    rounds: course.rounds,
+  };
 }
 
 function showJourneyCard(stop) {
@@ -241,10 +290,17 @@ function showJourneyCard(stop) {
   hcp.classList.toggle("lowered", r.hcpDelta != null && r.hcpDelta < 0);
 
   const partners = document.getElementById("journey-card-partners");
-  // Min Golf stores only your own score, so a winner can't be worked out.
   partners.textContent = stop.partners.length
-    ? `Spelade med ${stop.partners.join(", ")} — Min Golf sparar bara ditt resultat`
+    ? `Spelade med ${stop.partners.join(", ")}`
     : "Spelade ensam";
+
+  const all = document.getElementById("journey-card-rounds");
+  const rounds = stop.rounds || [stop.round];
+  all.hidden = rounds.length < 2;
+  if (rounds.length >= 2) {
+    all.innerHTML = `<summary>Alla ${rounds.length} ronder här</summary>` +
+      roundsListHtml(rounds);
+  }
   void card.offsetWidth;
   card.hidden = false;
 }
@@ -259,90 +315,195 @@ function hideJourneyCard() {
 // back to show the leg, then descends onto the destination.
 const STOP_MS = 5000;
 const STOP_ZOOM = 12;
+const MIN_JOURNEY_ZOOM = 7;
+// Leaflet aborts in-flight tile requests on every view reset, so a camera
+// stepped once per frame never lets a tile finish loading — the map stays
+// blank. Move it a few times a second instead; the line still redraws at 60fps.
+const CAMERA_MS = 110;
+
+const AUTOPLAY_KEY = "golfmap.autoplay";
+
+function autoplayOn() {
+  return document.getElementById("autoplay").checked;
+}
+
+// The journey is a state machine so it can be stepped by hand, not just played:
+// `at` is the stop currently on screen, `busy` guards against overlapping legs.
+let J = null;
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function segMs() {
+  return Math.max(900, Math.min(2400, 16000 / Math.max(1, J.stops.length - 1)));
+}
+
+// The camera is driven frame by frame rather than with flyTo: Leaflet's own
+// zoom animation transforms the overlay, so a line redrawn mid-flight lands in
+// a pixel space that isn't on screen yet and blinks out.
+function legWideZoom(a, b) {
+  return Math.max(MIN_JOURNEY_ZOOM, Math.min(
+    STOP_ZOOM, MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.35))));
+}
+
+// Warm the next leg's tiles and the next stop's aerial while the card is read.
+// Already-fetched URLs resolve instantly (preloadImage memoises), so calling
+// this again from next() costs nothing.
+function warmNextLeg(i) {
+  if (!J || i >= J.stops.length - 1) return Promise.resolve();
+  const a = J.stops[i].coords;
+  const b = J.stops[i + 1].coords;
+  return preloadAll([
+    aerialUrl(b[0], b[1]),
+    ...legTileUrls(a, b, legWideZoom(a, b)),
+    ...stopTileUrls(J.stops[i + 1]),
+  ]);
+}
+
+function drawSegment(i, done) {
+  const a = J.stops[i].coords;
+  const b = J.stops[i + 1].coords;
+  const wide = legWideZoom(a, b);
+  const ms = segMs();
+  let t0 = null;
+  let lastCam = -Infinity;
+  function frame(ts) {
+    if (t0 === null) t0 = ts;
+    const f = Math.min(1, (ts - t0) / ms);
+    const tip = [a[0] + (b[0] - a[0]) * EASE(f), a[1] + (b[1] - a[1]) * EASE(f)];
+    if (ts - lastCam >= CAMERA_MS) {
+      lastCam = ts;  // throttled: Leaflet aborts tile loads on every view reset
+      MAP.setView(tip, legZoom(wide, f), { animate: false });
+    }
+    line().setLatLngs([...J.path, tip]);  // the line itself redraws every frame
+    if (f < 1) return requestAnimationFrame(frame);
+    J.path.push(b);
+    line().setLatLngs(J.path);
+    MAP.setView(b, STOP_ZOOM, { animate: false });
+    done();
+  }
+  requestAnimationFrame(frame);
+}
+
+function line() { return J.line; }
+
+function markStop(i) {
+  if (J.dots.has(i)) return Promise.resolve();
+  return new Promise((resolve) => {
+    J.dots.set(i, true);
+    growStopDot(J.stops[i], resolve);
+  });
+}
+
+function settleAt(i) {
+  J.at = i;
+  showJourneyCard(J.stops[i]);
+  updateTransport();
+  warmNextLeg(i);
+  clearTimeout(J.timer);
+  if (autoplayOn() && i < J.stops.length - 1) {
+    J.timer = setTimeout(() => { hideJourneyCard(); next(); }, STOP_MS);
+  }
+}
+
+async function next() {
+  if (!J || J.busy || J.at >= J.stops.length - 1) return;
+  J.busy = true;
+  clearTimeout(J.timer);
+  hideJourneyCard();
+  updateTransport();
+  // Stepping by hand skips the card's dwell time, so the leg may still be
+  // loading. Give it a moment rather than flying over blank tiles.
+  await Promise.race([
+    warmNextLeg(J.at),
+    new Promise((r) => setTimeout(r, 1200)),
+  ]);
+  await new Promise((r) => drawSegment(J.at, r));
+  await markStop(J.at + 1);
+  J.busy = false;
+  settleAt(J.at + 1);
+}
+
+// Stepping backwards redraws the line instantly — rewinding an animation
+// backwards would read as the journey un-happening.
+function jumpTo(i) {
+  if (!J || J.busy) return;
+  clearTimeout(J.timer);
+  J.path = J.stops.slice(0, i + 1).map((s) => s.coords);
+  line().setLatLngs(J.path);
+  for (let k = 0; k <= i; k++) {
+    if (!J.dots.has(k)) { J.dots.set(k, true); growStopDot(J.stops[k], () => {}); }
+  }
+  MAP.setView(J.stops[i].coords, STOP_ZOOM, { animate: false });
+  settleAt(i);
+}
+
+function updateTransport() {
+  const last = J.stops.length - 1;
+  const dis = (id, off) => { document.getElementById(id).disabled = off; };
+  dis("j-first", J.busy || J.at === 0);
+  dis("j-prev", J.busy || J.at === 0);
+  dis("j-next", J.busy || J.at === last);
+  dis("j-last", J.busy || J.at === last);
+  document.getElementById("j-counter").textContent = `${J.at + 1} / ${last + 1}`;
+}
 
 async function playJourney() {
   const stops = journeyWaypoints(DATA);
   if (stops.length < 2 || !MAP) return;
   const btn = document.getElementById("journey");
   btn.disabled = true;
-  const label = btn.textContent;
-  btn.textContent = "Laddar kartan…";
-  await preloadJourney(stops);
+  const label = btn.dataset.label || btn.textContent;
+  btn.dataset.label = label;
+  // Only the first stop is waited on; every later leg is warmed in the
+  // background while its predecessor's card is on screen.
+  await preloadAll(
+    [aerialUrl(stops[0].coords[0], stops[0].coords[1]), ...stopTileUrls(stops[0])],
+    (done, total) => {
+      btn.textContent = `Laddar kartan… ${Math.round((done / total) * 100)}%`;
+    });
   btn.textContent = label;
+  btn.disabled = false;
+
   if (JOURNEY_LAYER) JOURNEY_LAYER.remove();
   JOURNEY_LAYER = L.layerGroup().addTo(MAP);
+  clearTimeout(J && J.timer);
 
-  const path = [stops[0].coords];
-  const line = L.polyline(path, {
-    color: "#a4331f", weight: 4, opacity: 0.95, lineCap: "round",
-  }).addTo(JOURNEY_LAYER);
-
-  const finish = () => {
-    L.popup({ closeButton: false, autoPan: false })
-      .setLatLng(stops[stops.length - 1].coords)
-      .setContent("Här är du nu ⛳")
-      .openOn(MAP);
-    btn.disabled = false;
+  J = {
+    stops, at: 0, busy: false, dots: new Map(), timer: null,
+    path: [stops[0].coords],
+    line: L.polyline([stops[0].coords], {
+      color: "#a4331f", weight: 4, opacity: 0.95, lineCap: "round",
+    }).addTo(JOURNEY_LAYER),
   };
+  document.getElementById("transport").hidden = false;
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    for (const s of stops) {
-      if (s !== stops[0]) path.push(s.coords);
-      L.circleMarker(s.coords, {
-        radius: 6, color: "#7b241c", fillColor: "#a4331f", fillOpacity: 1, weight: 2,
-      }).bindTooltip(`${esc(s.name)} · ${esc(s.date)}`).addTo(JOURNEY_LAYER);
-    }
-    line.setLatLngs(path);
+  if (reducedMotion()) {
+    jumpTo(stops.length - 1);
     MAP.fitBounds(L.latLngBounds(stops.map((s) => s.coords)).pad(0.2));
-    finish();
     return;
   }
 
-  const segMs = Math.max(900, Math.min(2400, 16000 / (stops.length - 1)));
-
-  // The camera is driven frame by frame rather than with flyTo: Leaflet's own
-  // zoom animation transforms the overlay, so a line redrawn mid-flight lands
-  // in a pixel space that isn't on screen yet and blinks out. Stepping the
-  // view ourselves (animate:false) keeps line and camera in the same frame.
-  function drawSegment(i, done) {
-    const a = stops[i].coords;
-    const b = stops[i + 1].coords;
-    // How far back we must pull to hold both ends of this leg in view.
-    const wide = Math.min(
-      STOP_ZOOM, MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.35)));
-    let t0 = null;
-    function frame(ts) {
-      if (t0 === null) t0 = ts;
-      const f = Math.min(1, (ts - t0) / segMs);
-      const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-      const tip = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
-      // Pull out through the middle of the leg, descend again on approach.
-      MAP.setView(tip, STOP_ZOOM + (wide - STOP_ZOOM) * Math.sin(Math.PI * f),
-                  { animate: false });
-      line.setLatLngs([...path, tip]);
-      if (f < 1) return requestAnimationFrame(frame);
-      path.push(b);
-      line.setLatLngs(path);
-      MAP.setView(b, STOP_ZOOM, { animate: false });
-      done();
-    }
-    requestAnimationFrame(frame);
-  }
-
-  function arrive(i, done) {
-    growStopDot(stops[i], () => {
-      showJourneyCard(stops[i]);
-      setTimeout(() => { hideJourneyCard(); done(); }, STOP_MS);
-    });
-  }
-
-  function leg(i) {
-    if (i >= stops.length - 1) return finish();
-    drawSegment(i, () => arrive(i + 1, () => leg(i + 1)));
-  }
-
   MAP.setView(stops[0].coords, STOP_ZOOM, { animate: false });
-  arrive(0, () => leg(0));
+  await markStop(0);
+  settleAt(0);
+}
+
+function wireTransport() {
+  const auto = document.getElementById("autoplay");
+  auto.checked = localStorage.getItem(AUTOPLAY_KEY) !== "off";
+  auto.addEventListener("change", () => {
+    localStorage.setItem(AUTOPLAY_KEY, auto.checked ? "on" : "off");
+    if (!J) return;
+    clearTimeout(J.timer);
+    if (auto.checked && !J.busy) settleAt(J.at);  // resume the countdown
+  });
+  document.getElementById("j-first").addEventListener("click", () => jumpTo(0));
+  document.getElementById("j-prev").addEventListener("click", () => jumpTo(J.at - 1));
+  document.getElementById("j-next").addEventListener("click", next);
+  document.getElementById("j-last").addEventListener("click",
+    () => jumpTo(J.stops.length - 1));
 }
 
 function renderPanel(data) {
@@ -365,10 +526,19 @@ function renderPanel(data) {
     document.getElementById("unplaced").innerHTML =
       data.unplaced.map((n) => `<li>${esc(n)}</li>`).join("");
   }
+  // The card opens from a marker click too, so its close button is always live.
+  document.getElementById("journey-card-close")
+    .addEventListener("click", () => {
+      if (J) clearTimeout(J.timer);
+      hideJourneyCard();
+    });
+
   const journeyBtn = document.getElementById("journey");
   if (journeyWaypoints(data).length >= 2) {
     journeyBtn.hidden = false;
+    document.getElementById("autoplay-row").hidden = false;
     journeyBtn.addEventListener("click", playJourney);
+    wireTransport();
   }
   document.getElementById("download").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(DATA, null, 2)],

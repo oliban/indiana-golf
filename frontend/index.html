@@ -35,10 +35,22 @@
         <ul id="unplaced"></ul>
       </div>
       <button id="journey" hidden>▶ Spela upp min golfresa</button>
+      <label id="autoplay-row" for="autoplay" hidden>
+        <input type="checkbox" id="autoplay" checked>
+        Autospela — gå vidare automatiskt
+      </label>
       <button id="download">Ladda ner min data (JSON)</button>
     </aside>
     <div id="map">
+      <div id="transport" hidden>
+        <button id="j-first" title="Första banan" aria-label="Första banan">|◀◀</button>
+        <button id="j-prev" title="Föregående bana" aria-label="Föregående bana">◀◀</button>
+        <span id="j-counter" aria-live="polite"></span>
+        <button id="j-next" title="Nästa bana" aria-label="Nästa bana">▶▶</button>
+        <button id="j-last" title="Sista banan" aria-label="Sista banan">▶▶|</button>
+      </div>
       <div id="journey-card" hidden>
+        <button id="journey-card-close" aria-label="Stäng">✕</button>
         <div class="frame"><img id="journey-img" alt="Flygbild över golfbanan"></div>
         <div class="body">
           <p class="eyebrow" id="journey-card-date"></p>
@@ -47,6 +59,7 @@
           <p class="score" id="journey-card-score"></p>
           <p class="hcp" id="journey-card-hcp" hidden></p>
           <p class="partners" id="journey-card-partners"></p>
+          <details id="journey-card-rounds" hidden></details>
           <p class="credit">Flygbild © Esri World Imagery</p>
         </div>
       </div>
