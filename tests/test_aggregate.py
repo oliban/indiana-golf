@@ -101,3 +101,14 @@ def test_unparseable_dates_do_not_crash():
     assert data["courses"][0]["rounds"][0]["date"] == ""
     assert data["stats"]["roundsPerYear"] == {}
     assert data["stats"]["historyStartYear"] is None
+
+
+def test_rounds_carry_full_timestamp_for_ordering():
+    r1 = _round(slot_time="2025-06-01T06:00:00Z")
+    r2 = _round(club="2", club_name="Täby GK", course="c2", course_name="Täby",
+                slot_time="2025-06-01T14:30:00Z")
+    data = aggregate([r1, r2], PROFILE)
+    ullna = next(c for c in data["courses"] if c["courseName"] == "Ullna")
+    taby = next(c for c in data["courses"] if c["courseName"] == "Täby")
+    assert ullna["rounds"][0]["time"] == "2025-06-01T06:00:00Z"
+    assert taby["rounds"][0]["time"] == "2025-06-01T14:30:00Z"

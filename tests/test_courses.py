@@ -46,3 +46,27 @@ def test_load_without_aliases_file(tmp_path):
     cpath.write_text(json.dumps(COURSES))
     idx = CourseIndex.load(cpath, tmp_path / "missing.json")
     assert idx.find("Täby Golfklubb") == (59.47, 18.02)
+
+
+def test_subset_token_match_unique():
+    idx = CourseIndex(COURSES + [{"name": "Sankt Jörgen Park Resort", "lat": 57.74, "lon": 11.94}])
+    assert idx.find("Sankt Jörgen Park Golf") == (57.74, 11.94)
+
+
+def test_subset_token_match_ambiguous_returns_none():
+    idx = CourseIndex([
+        {"name": "Halmstad Golfklubb Tylösands", "lat": 56.65, "lon": 12.73},
+        {"name": "Halmstad Tönnersjö Golfbana", "lat": 56.64, "lon": 13.03},
+    ])
+    assert idx.find("Halmstad GK") is None
+
+
+def test_extra_courses_merged(tmp_path):
+    import json as _json
+    cpath = tmp_path / "courses.json"
+    epath = tmp_path / "extra.json"
+    cpath.write_text(_json.dumps(COURSES))
+    epath.write_text(_json.dumps([{"name": "Halmstad Golfarena", "lat": 56.68, "lon": 12.73}]))
+    idx = CourseIndex.load(cpath, extra_path=epath)
+    assert idx.find("Halmstad Golfarena") == (56.68, 12.73)
+    assert idx.find("Täby GK") == (59.47, 18.02)

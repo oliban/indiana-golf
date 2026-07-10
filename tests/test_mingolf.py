@@ -58,29 +58,20 @@ def _mock_year(year, rounds):
 
 
 @responses.activate
-def test_walk_back_stops_after_two_empty_years_following_data():
+def test_walk_covers_every_year_to_floor_despite_gaps():
+    # Multi-year pauses must not hide older history (e.g. rounds played
+    # before a 2+ year break) — the walk always sweeps to the floor.
     r = {"clubId": "1"}
     _mock_year(2026, [r])
     _mock_year(2025, [])
-    _mock_year(2024, [r, r])
-    _mock_year(2023, [])
-    _mock_year(2022, [])
-    # 2021 not mocked: requesting it would error the test
-    got = MinGolfClient().fetch_all_played_rounds(today=date(2026, 7, 10))
-    assert len(got) == 3
-
-
-@responses.activate
-def test_leading_empty_years_do_not_stop_the_walk():
-    r = {"clubId": "1"}
-    _mock_year(2026, [])
-    _mock_year(2025, [])
     _mock_year(2024, [])
-    _mock_year(2023, [r])
-    _mock_year(2022, [])
+    _mock_year(2023, [])
+    _mock_year(2022, [r, r])
     _mock_year(2021, [])
-    got = MinGolfClient().fetch_all_played_rounds(today=date(2026, 7, 10))
-    assert len(got) == 1
+    _mock_year(2020, [])
+    got = MinGolfClient().fetch_all_played_rounds(today=date(2026, 7, 10),
+                                                  floor=2020)
+    assert len(got) == 3
 
 
 @responses.activate

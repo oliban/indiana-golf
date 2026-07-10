@@ -25,6 +25,7 @@
 
   <section id="map-view" hidden>
     <aside id="panel">
+      <p class="eyebrow">Expeditionslogg</p>
       <h2 id="player-name"></h2>
       <div id="stats"></div>
       <h3>Vanligaste medspelare</h3>
@@ -33,9 +34,21 @@
         <h3>Kunde inte placeras på kartan</h3>
         <ul id="unplaced"></ul>
       </div>
+      <button id="journey" hidden>▶ Spela upp min golfresa</button>
       <button id="download">Ladda ner min data (JSON)</button>
     </aside>
-    <div id="map"></div>
+    <div id="map">
+      <div id="journey-card" hidden>
+        <div class="frame"><img id="journey-img" alt="Flygbild över golfbanan"></div>
+        <div class="body">
+          <p class="eyebrow" id="journey-card-date"></p>
+          <h3 id="journey-card-name"></h3>
+          <p class="sub" id="journey-card-sub"></p>
+          <p class="partners" id="journey-card-partners"></p>
+          <p class="credit">Flygbild © Esri World Imagery</p>
+        </div>
+      </div>
+    </div>
   </section>
 
   <script src="/vendor/leaflet.js"></script>

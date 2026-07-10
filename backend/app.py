@@ -18,7 +18,8 @@ log = logging.getLogger("golfmap")
 
 app = FastAPI(docs_url=None, redoc_url=None)
 client_factory = MinGolfClient  # module-level so tests can monkeypatch
-course_index = CourseIndex.load(_HERE / "courses.json", _HERE / "aliases.json")
+course_index = CourseIndex.load(_HERE / "courses.json", _HERE / "aliases.json",
+                                _HERE / "extra_courses.json")
 
 
 @app.exception_handler(RequestValidationError)

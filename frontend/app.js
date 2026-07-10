@@ -1,6 +1,8 @@
 "use strict";
 
 let DATA = null;
+let MAP = null;
+let JOURNEY_LAYER = null;
 
 function esc(s) {
   const d = document.createElement("div");
@@ -43,6 +45,7 @@ function popupHtml(c) {
 
 function renderMap(data) {
   const map = L.map("map").setView([62.4, 16.3], 5);
+  MAP = map;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -52,12 +55,195 @@ function renderMap(data) {
   for (const c of placed) {
     L.circleMarker(c.coords, {
       radius: 6 + Math.min(12, (c.rounds.length - 1) * 2),
-      color: "#1a7f37", weight: 2, fillColor: "#2ea44f", fillOpacity: 0.55,
+      color: "#4a5630", weight: 2, fillColor: "#5c6b3c", fillOpacity: 0.6,
     }).addTo(map).bindPopup(popupHtml(c), { maxWidth: 320 });
   }
   if (placed.length) {
     map.fitBounds(L.latLngBounds(placed.map((c) => c.coords)).pad(0.2));
   }
+}
+
+// All rounds with coordinates in play order (full timestamp), consecutive
+// same-course stops merged into one with a visit count.
+function journeyWaypoints(data) {
+  const visits = [];
+  for (const c of data.courses) {
+    if (!c.coords) continue;
+    for (const r of c.rounds) {
+      if (!r.date) continue;
+      visits.push({
+        when: r.time || r.date, date: r.date, coords: c.coords,
+        name: c.courseName, club: c.clubName, points: r.points,
+        partners: r.partners.map((p) => p.name),
+      });
+    }
+  }
+  visits.sort((a, b) => a.when.localeCompare(b.when));
+  const stops = [];
+  for (const v of visits) {
+    const prev = stops[stops.length - 1];
+    if (prev && prev.coords[0] === v.coords[0] && prev.coords[1] === v.coords[1]) {
+      prev.visits += 1;
+      prev.date = v.date;  // show the latest date of the streak
+      for (const name of v.partners) {
+        if (!prev.partners.includes(name)) prev.partners.push(name);
+      }
+      continue;
+    }
+    stops.push({ ...v, visits: 1, partners: [...v.partners] });
+  }
+  return stops;
+}
+
+// Destination marker: an ellipse that pops into place, like the ink dots the
+// film's line halts on. Grows past its final size, then settles.
+function growStopDot(stop, done) {
+  const dot = L.circleMarker(stop.coords, {
+    radius: 0, color: "#7b241c", fillColor: "#a4331f", fillOpacity: 1, weight: 2,
+  }).bindTooltip(`${esc(stop.name)} · ${esc(stop.date)}`).addTo(JOURNEY_LAYER);
+  const FINAL = 6;
+  const MS = 420;
+  let t0 = null;
+  function frame(ts) {
+    if (t0 === null) t0 = ts;
+    const f = Math.min(1, (ts - t0) / MS);
+    // overshoot then settle
+    const e = 1 + 2.2 * (1 - f) * Math.sin(f * Math.PI);
+    dot.setRadius(FINAL * f * e);
+    if (f < 1) return requestAnimationFrame(frame);
+    dot.setRadius(FINAL);
+    done();
+  }
+  requestAnimationFrame(frame);
+}
+
+// Aerial photo of the course, centred on its coordinates via Esri's export
+// endpoint (keyless; attribution shown on the card).
+function aerialUrl(lat, lon) {
+  const dLat = 0.008;
+  const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+  const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].join(",");
+  return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery" +
+    `/MapServer/export?bbox=${bbox}&bboxSR=4326&imageSR=3857` +
+    "&size=720,450&format=jpg&f=image";
+}
+
+function showJourneyCard(stop) {
+  const card = document.getElementById("journey-card");
+  card.hidden = true;  // retrigger the entry animation
+  document.getElementById("journey-img").src = aerialUrl(stop.coords[0], stop.coords[1]);
+  document.getElementById("journey-card-date").textContent = stop.date;
+  document.getElementById("journey-card-name").textContent = stop.club;
+  const bits = [stop.name];
+  if (stop.visits > 1) bits.push(`${stop.visits} ronder`);
+  if (stop.points != null) bits.push(`${stop.points} p`);
+  document.getElementById("journey-card-sub").textContent = bits.join(" · ");
+  const partners = document.getElementById("journey-card-partners");
+  partners.textContent = stop.partners.length
+    ? `Spelade med ${stop.partners.join(", ")}`
+    : "Spelade ensam";
+  void card.offsetWidth;
+  card.hidden = false;
+}
+
+function hideJourneyCard() {
+  document.getElementById("journey-card").hidden = true;
+}
+
+// Indiana Jones map travel: the red line itself grows across the aged chart —
+// nothing rides it. It halts on a dot that pops into place, the newsreel holds
+// on an aerial still of the course, then the line pushes on. The camera pulls
+// back to show the leg, then descends onto the destination.
+const STOP_MS = 5000;
+const STOP_ZOOM = 12;
+
+function playJourney() {
+  const stops = journeyWaypoints(DATA);
+  if (stops.length < 2 || !MAP) return;
+  const btn = document.getElementById("journey");
+  btn.disabled = true;
+  if (JOURNEY_LAYER) JOURNEY_LAYER.remove();
+  JOURNEY_LAYER = L.layerGroup().addTo(MAP);
+
+  const path = [stops[0].coords];
+  const line = L.polyline(path, {
+    color: "#a4331f", weight: 4, opacity: 0.95, lineCap: "round",
+  }).addTo(JOURNEY_LAYER);
+
+  const finish = () => {
+    L.popup({ closeButton: false, autoPan: false })
+      .setLatLng(stops[stops.length - 1].coords)
+      .setContent("Här är du nu ⛳")
+      .openOn(MAP);
+    btn.disabled = false;
+  };
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const s of stops) {
+      if (s !== stops[0]) path.push(s.coords);
+      L.circleMarker(s.coords, {
+        radius: 6, color: "#7b241c", fillColor: "#a4331f", fillOpacity: 1, weight: 2,
+      }).bindTooltip(`${esc(s.name)} · ${esc(s.date)}`).addTo(JOURNEY_LAYER);
+    }
+    line.setLatLngs(path);
+    MAP.fitBounds(L.latLngBounds(stops.map((s) => s.coords)).pad(0.2));
+    finish();
+    return;
+  }
+
+  const segMs = Math.max(900, Math.min(2400, 16000 / (stops.length - 1)));
+
+  const once = (fn) => { let called = false;
+    return () => { if (!called) { called = true; fn(); } }; };
+
+  // Pull back far enough to hold both ends of the leg in frame.
+  function framing(a, b, done) {
+    const go = once(done);
+    MAP.flyToBounds(L.latLngBounds([a, b]).pad(0.35), { duration: 1.1 });
+    MAP.once("moveend", go);
+    setTimeout(go, 1500);  // guard: moveend never fires for a no-op move
+  }
+
+  function drawSegment(i, done) {
+    const a = stops[i].coords;
+    const b = stops[i + 1].coords;
+    let t0 = null;
+    let descended = false;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      const f = Math.min(1, (ts - t0) / segMs);
+      const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+      line.setLatLngs([...path, [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]]);
+      if (!descended && f > 0.6) {
+        descended = true;  // descend onto the target as the line closes in
+        MAP.flyTo(b, STOP_ZOOM, { duration: (segMs * 0.4) / 1000 });
+      }
+      if (f < 1) return requestAnimationFrame(frame);
+      path.push(b);
+      line.setLatLngs(path);
+      done();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function arrive(i, done) {
+    growStopDot(stops[i], () => {
+      showJourneyCard(stops[i]);
+      setTimeout(() => { hideJourneyCard(); done(); }, STOP_MS);
+    });
+  }
+
+  function leg(i) {
+    if (i >= stops.length - 1) return finish();
+    framing(stops[i].coords, stops[i + 1].coords, () => {
+      drawSegment(i, () => arrive(i + 1, () => leg(i + 1)));
+    });
+  }
+
+  const start = once(() => arrive(0, () => leg(0)));
+  MAP.flyTo(stops[0].coords, STOP_ZOOM, { duration: 1.2 });
+  MAP.once("moveend", start);
+  setTimeout(start, 1600);
 }
 
 function renderPanel(data) {
@@ -69,8 +255,8 @@ function renderPanel(data) {
     <p class="big">${s.uniqueCourses} av ~${s.swedenCourseCount} banor i Sverige</p>
     <p>${s.totalRounds} ronder sedan ${s.historyStartYear ?? "–"} ·
        mest spelad: ${esc(s.mostVisited ?? "–")}</p>
-    <p>HCP ${esc(data.profile.hcp ?? "–")}
-       (lägst ${esc(data.profile.lowestHcp ?? "–")})</p>
+    <p>HCP ${esc(data.profile.hcp || "–")}${
+      data.profile.lowestHcp ? ` (lägst ${esc(data.profile.lowestHcp)})` : ""}</p>
     <details><summary>Ronder per år</summary>
       <table>${years}</table></details>`;
   document.getElementById("partners").innerHTML = data.partners.slice(0, 10)
@@ -79,6 +265,11 @@ function renderPanel(data) {
     document.getElementById("unplaced-wrap").hidden = false;
     document.getElementById("unplaced").innerHTML =
       data.unplaced.map((n) => `<li>${esc(n)}</li>`).join("");
+  }
+  const journeyBtn = document.getElementById("journey");
+  if (journeyWaypoints(data).length >= 2) {
+    journeyBtn.hidden = false;
+    journeyBtn.addEventListener("click", playJourney);
   }
   document.getElementById("download").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(DATA, null, 2)],

@@ -59,25 +59,16 @@ class MinGolfClient:
             "from": f"{year}-01-01", "to": f"{year}-12-31"})
         return data.get("playedRounds") or []
 
-    def fetch_all_played_rounds(self, today=None, floor=1990,
-                                empty_limit=2, deadline_s=60):
+    def fetch_all_played_rounds(self, today=None, floor=1990, deadline_s=60):
+        # Full sweep to the floor: early-stop heuristics lose history for
+        # players with multi-year pauses, and ~37 small requests are cheap.
         today = today or date.today()
         start = time.monotonic()
         rounds = []
-        empty_streak = 0
-        found_any = False
         for year in range(today.year, floor - 1, -1):
             if time.monotonic() - start > deadline_s:
                 raise MinGolfError("deadline exceeded fetching history")
-            batch = self.fetch_played_rounds_year(year)
-            if batch:
-                rounds.extend(batch)
-                found_any = True
-                empty_streak = 0
-            else:
-                empty_streak += 1
-                if found_any and empty_streak >= empty_limit:
-                    break
+            rounds.extend(self.fetch_played_rounds_year(year))
         return rounds
 
     def _get(self, url, params=None):

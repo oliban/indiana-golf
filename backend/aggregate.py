@@ -7,13 +7,13 @@ SWEDEN_COURSE_COUNT = 450
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
-def _round_date(booking):
+def _round_datetime(booking):
     # Live API: slotTime is a localized display string ("1 maj 2024 06:00");
     # slotTimeAsDate is the machine-readable one. Accept whichever is ISO.
     for key in ("slotTimeAsDate", "slotTime"):
         value = booking.get(key) or ""
         if _ISO_DATE.match(value):
-            return value[:10]
+            return value
     return ""
 
 
@@ -48,9 +48,11 @@ def aggregate(played_rounds, profile):
         })
         info = b.get("bookingInfo") or {}
         partners = _partners(b, self_person_id, self_name)
-        rdate = _round_date(b)
+        rtime = _round_datetime(b)
+        rdate = rtime[:10]
         course["rounds"].append({
             "date": rdate,
+            "time": rtime,
             "points": info.get("points"),
             "hcpResult": info.get("hcpResult"),
             "roundType": b.get("roundType"),
@@ -63,7 +65,7 @@ def aggregate(played_rounds, profile):
 
     course_list = sorted(courses.values(), key=lambda c: -len(c["rounds"]))
     for c in course_list:
-        c["rounds"].sort(key=lambda r: r["date"], reverse=True)
+        c["rounds"].sort(key=lambda r: r["time"], reverse=True)
 
     years = sorted(rounds_per_year)
     return {
