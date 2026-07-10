@@ -1,4 +1,5 @@
 """Stateless proxy: MinGolf credentials in, map-ready JSON out, nothing stored."""
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,6 +13,8 @@ from backend.courses import CourseIndex
 from backend.mingolf import InvalidCredentials, MinGolfClient, MinGolfError
 
 _HERE = Path(__file__).parent
+# Technical failure details go to the server log per spec — never credentials.
+log = logging.getLogger("golfmap")
 
 app = FastAPI(docs_url=None, redoc_url=None)
 client_factory = MinGolfClient  # module-level so tests can monkeypatch
@@ -37,7 +40,8 @@ def rounds(req: RoundsRequest):
         played = client.fetch_all_played_rounds()
     except InvalidCredentials:
         raise HTTPException(status_code=401, detail="Fel Golf-ID eller lösenord")
-    except MinGolfError:
+    except MinGolfError as e:
+        log.warning("MinGolf fetch failed: %s", e)
         raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
 
     try:
@@ -57,6 +61,7 @@ def rounds(req: RoundsRequest):
             "lowestHcp": profile.get("lowestHcp"),
         }
     except (KeyError, TypeError, ValueError, AttributeError):
+        log.exception("Unexpected MinGolf data shape")
         raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
     return data
 

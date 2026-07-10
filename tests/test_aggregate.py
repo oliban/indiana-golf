@@ -80,3 +80,24 @@ def test_empty_input():
     assert data["stats"]["totalRounds"] == 0
     assert data["stats"]["mostVisited"] is None
     assert data["stats"]["historyStartYear"] is None
+
+
+def test_swedish_display_slot_time_uses_slot_time_as_date():
+    # Live API: slotTime is a localized display string; slotTimeAsDate is ISO.
+    r = _round()
+    r["slotTime"] = "1 maj 2024 06:00"
+    r["slotTimeAsDate"] = "2024-05-01T06:00:00"
+    data = aggregate([r], PROFILE)
+    assert data["courses"][0]["rounds"][0]["date"] == "2024-05-01"
+    assert data["stats"]["roundsPerYear"] == {"2024": 1}
+    assert data["stats"]["historyStartYear"] == 2024
+
+
+def test_unparseable_dates_do_not_crash():
+    r = _round()
+    r["slotTime"] = "1 maj 2024 06:00"
+    r["slotTimeAsDate"] = "ovidkommande text"
+    data = aggregate([r], PROFILE)
+    assert data["courses"][0]["rounds"][0]["date"] == ""
+    assert data["stats"]["roundsPerYear"] == {}
+    assert data["stats"]["historyStartYear"] is None

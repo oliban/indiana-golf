@@ -1,7 +1,20 @@
 """Pure functions turning MinGolf played rounds into map-ready data."""
+import re
 from collections import Counter
 
 SWEDEN_COURSE_COUNT = 450
+
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+def _round_date(booking):
+    # Live API: slotTime is a localized display string ("1 maj 2024 06:00");
+    # slotTimeAsDate is the machine-readable one. Accept whichever is ISO.
+    for key in ("slotTimeAsDate", "slotTime"):
+        value = booking.get(key) or ""
+        if _ISO_DATE.match(value):
+            return value[:10]
+    return ""
 
 
 def _partners(booking, self_person_id, self_name):
@@ -35,7 +48,7 @@ def aggregate(played_rounds, profile):
         })
         info = b.get("bookingInfo") or {}
         partners = _partners(b, self_person_id, self_name)
-        rdate = (b.get("slotTime") or "")[:10]
+        rdate = _round_date(b)
         course["rounds"].append({
             "date": rdate,
             "points": info.get("points"),
