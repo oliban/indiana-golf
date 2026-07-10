@@ -1,4 +1,2197 @@
 [
-  {"name": "Ullna Golf Club", "lat": 59.5539, "lon": 18.1525},
-  {"name": "Täby Golfklubb", "lat": 59.4689, "lon": 18.0222}
+ {
+  "name": "A6 Golfklubb",
+  "lat": 57.76042,
+  "lon": 14.2122
+ },
+ {
+  "name": "Abbekås golfklubb",
+  "lat": 55.41016,
+  "lon": 13.60612
+ },
+ {
+  "name": "Albatross Golf Klubb: Albatrossen",
+  "lat": 57.78067,
+  "lon": 11.94953
+ },
+ {
+  "name": "Albatross Golfklubb",
+  "lat": 57.78196,
+  "lon": 11.95348
+ },
+ {
+  "name": "Ale Golfklubb",
+  "lat": 58.004,
+  "lon": 12.18571
+ },
+ {
+  "name": "Alingsås Golfklubb",
+  "lat": 57.88107,
+  "lon": 12.55181
+ },
+ {
+  "name": "Allerum golfklubb",
+  "lat": 56.12637,
+  "lon": 12.71233
+ },
+ {
+  "name": "Allmags Golfklubb",
+  "lat": 58.20601,
+  "lon": 11.79855
+ },
+ {
+  "name": "Araslövs Golfklubb",
+  "lat": 56.06026,
+  "lon": 14.09349
+ },
+ {
+  "name": "Arboga Golfklubb",
+  "lat": 59.36913,
+  "lon": 15.76132
+ },
+ {
+  "name": "Are Golfclub",
+  "lat": 63.40382,
+  "lon": 12.81402
+ },
+ {
+  "name": "Arlandastad Golf",
+  "lat": 59.60455,
+  "lon": 17.88261
+ },
+ {
+  "name": "Arninge Golfklubb",
+  "lat": 59.48112,
+  "lon": 18.12652
+ },
+ {
+  "name": "Arvidsjaurs Golfklubb",
+  "lat": 65.58563,
+  "lon": 19.21244
+ },
+ {
+  "name": "Arvika Golfklubb",
+  "lat": 59.65208,
+  "lon": 12.77867
+ },
+ {
+  "name": "Aspeboda golf",
+  "lat": 60.54662,
+  "lon": 15.51944
+ },
+ {
+  "name": "Avesta golfklubb",
+  "lat": 60.14496,
+  "lon": 16.21402
+ },
+ {
+  "name": "Backa Säteri Golf",
+  "lat": 57.88191,
+  "lon": 12.05531
+ },
+ {
+  "name": "Barsebäcks G&CC",
+  "lat": 55.79475,
+  "lon": 12.94871
+ },
+ {
+  "name": "Beddinge golfklubb",
+  "lat": 55.3691,
+  "lon": 13.43303
+ },
+ {
+  "name": "Billeruds GK",
+  "lat": 59.25069,
+  "lon": 13.00828
+ },
+ {
+  "name": "Billingens Golfklubb",
+  "lat": 58.46703,
+  "lon": 13.69
+ },
+ {
+  "name": "Binga golfklubb",
+  "lat": 56.6331,
+  "lon": 16.22442
+ },
+ {
+  "name": "Bjurholms Golfklubb",
+  "lat": 63.96567,
+  "lon": 19.20153
+ },
+ {
+  "name": "Bjäre Golfklubb",
+  "lat": 56.40532,
+  "lon": 12.78386
+ },
+ {
+  "name": "Björkenäs Golfklubb",
+  "lat": 55.76936,
+  "lon": 13.01527
+ },
+ {
+  "name": "Björkhagens Golfklubb",
+  "lat": 59.28632,
+  "lon": 18.14284
+ },
+ {
+  "name": "Blixtorps golfbana",
+  "lat": 57.08358,
+  "lon": 12.31541
+ },
+ {
+  "name": "Boa Golfklubb Olofström",
+  "lat": 56.20966,
+  "lon": 14.60394
+ },
+ {
+  "name": "Boaryd;Boaryd Golf",
+  "lat": 57.63601,
+  "lon": 15.09281
+ },
+ {
+  "name": "Bodens Golfklubb",
+  "lat": 65.75093,
+  "lon": 21.75601
+ },
+ {
+  "name": "Bokskogens Golfklubb",
+  "lat": 55.55178,
+  "lon": 13.23888
+ },
+ {
+  "name": "Bolidens GK",
+  "lat": 64.87569,
+  "lon": 20.22899
+ },
+ {
+  "name": "Bollestad Golfklubb",
+  "lat": 57.88859,
+  "lon": 11.89428
+ },
+ {
+  "name": "Borås Golfklubb",
+  "lat": 57.67095,
+  "lon": 12.93526
+ },
+ {
+  "name": "Bosjökloster Golfklubb",
+  "lat": 55.8826,
+  "lon": 13.52086
+ },
+ {
+  "name": "Botkyrka GK",
+  "lat": 59.16125,
+  "lon": 17.83232
+ },
+ {
+  "name": "Bredareds Golfklubb",
+  "lat": 57.8194,
+  "lon": 12.90563
+ },
+ {
+  "name": "Bro Bålsta GK",
+  "lat": 59.52032,
+  "lon": 17.58573
+ },
+ {
+  "name": "Bro Hof Slott Golf Club",
+  "lat": 59.49828,
+  "lon": 17.63378
+ },
+ {
+  "name": "Brollsta Golfklubb",
+  "lat": 59.57796,
+  "lon": 18.30031
+ },
+ {
+  "name": "Bromma Golf",
+  "lat": 59.34855,
+  "lon": 17.93949
+ },
+ {
+  "name": "Bryngfjordens Golfklubb",
+  "lat": 59.41449,
+  "lon": 13.45501
+ },
+ {
+  "name": "Bråvikens Golfklubb",
+  "lat": 58.60484,
+  "lon": 16.32179
+ },
+ {
+  "name": "Burviks GK",
+  "lat": 59.90354,
+  "lon": 18.38199
+ },
+ {
+  "name": "Byvallen golfbana",
+  "lat": 62.02452,
+  "lon": 14.46474
+ },
+ {
+  "name": "Byxelkroks Golfklubb",
+  "lat": 57.31082,
+  "lon": 16.9939
+ },
+ {
+  "name": "Båsenberga golf",
+  "lat": 59.06906,
+  "lon": 15.91681
+ },
+ {
+  "name": "Båstad Golfklubb",
+  "lat": 56.42889,
+  "lon": 12.78053
+ },
+ {
+  "name": "Böda Sands golfbana",
+  "lat": 57.27268,
+  "lon": 17.0449
+ },
+ {
+  "name": "Carlskrona Golfklubb",
+  "lat": 56.15909,
+  "lon": 15.45035
+ },
+ {
+  "name": "Chalmers Golf Club",
+  "lat": 57.6951,
+  "lon": 12.26421
+ },
+ {
+  "name": "Crownwood Club - under byggnation",
+  "lat": 56.22504,
+  "lon": 12.81492
+ },
+ {
+  "name": "Dagsholm Golfklubb",
+  "lat": 58.52037,
+  "lon": 11.97129
+ },
+ {
+  "name": "Dalsjö Golf",
+  "lat": 60.48021,
+  "lon": 15.52343
+ },
+ {
+  "name": "Danderyds Golfklubb",
+  "lat": 59.41463,
+  "lon": 18.02329
+ },
+ {
+  "name": "Degeberga-Widtsköfle GK",
+  "lat": 55.82286,
+  "lon": 14.12545
+ },
+ {
+  "name": "Degerfors Golf",
+  "lat": 59.25432,
+  "lon": 14.45051
+ },
+ {
+  "name": "Delsjö Golfklubb",
+  "lat": 57.68682,
+  "lon": 12.0227
+ },
+ {
+  "name": "Dillingby Golf",
+  "lat": 59.72415,
+  "lon": 18.54895
+ },
+ {
+  "name": "Djursholms Golfklubb",
+  "lat": 59.41763,
+  "lon": 18.06894
+ },
+ {
+  "name": "Driving range",
+  "lat": 56.13259,
+  "lon": 12.71776
+ },
+ {
+  "name": "Dynekilens Golfklubb",
+  "lat": 59.00344,
+  "lon": 11.2508
+ },
+ {
+  "name": "Eaglekorten",
+  "lat": 57.78198,
+  "lon": 11.9551
+ },
+ {
+  "name": "Eda Golfbana",
+  "lat": 59.78508,
+  "lon": 12.29405
+ },
+ {
+  "name": "Ede Golfbana",
+  "lat": 62.05715,
+  "lon": 16.84638
+ },
+ {
+  "name": "Edenhof GK",
+  "lat": 59.97467,
+  "lon": 17.4661
+ },
+ {
+  "name": "Ekarnas Golfklubb",
+  "lat": 58.33289,
+  "lon": 12.65793
+ },
+ {
+  "name": "Ekerums golfbana",
+  "lat": 56.78372,
+  "lon": 16.56583
+ },
+ {
+  "name": "Ekholmnäs Golf",
+  "lat": 59.36155,
+  "lon": 18.18448
+ },
+ {
+  "name": "Eksjö Golfklubb",
+  "lat": 57.64101,
+  "lon": 14.90434
+ },
+ {
+  "name": "Elisefarm Golf Club",
+  "lat": 55.82711,
+  "lon": 13.55852
+ },
+ {
+  "name": "Emmaboda Golfklubb",
+  "lat": 56.52763,
+  "lon": 15.58942
+ },
+ {
+  "name": "Enköpings Golfklubb",
+  "lat": 59.63439,
+  "lon": 17.13149
+ },
+ {
+  "name": "Eskilstuna GK",
+  "lat": 59.36426,
+  "lon": 16.55636
+ },
+ {
+  "name": "Eslövs GK",
+  "lat": 55.81362,
+  "lon": 13.30808
+ },
+ {
+  "name": "Fagersta Golfklubb",
+  "lat": 59.97078,
+  "lon": 15.75161
+ },
+ {
+  "name": "Falköpings Golfklubb",
+  "lat": 58.21606,
+  "lon": 13.62946
+ },
+ {
+  "name": "Falsterbo golfklubb",
+  "lat": 55.38552,
+  "lon": 12.81893
+ },
+ {
+  "name": "Figeholm Golf & Country Club",
+  "lat": 57.37794,
+  "lon": 16.58773
+ },
+ {
+  "name": "Filsbäcks Golf & Sport",
+  "lat": 58.48717,
+  "lon": 13.23945
+ },
+ {
+  "name": "Finspångs Golfklubb",
+  "lat": 58.69401,
+  "lon": 15.82523
+ },
+ {
+  "name": "Fjällbacka Golfklubb",
+  "lat": 58.62099,
+  "lon": 11.29841
+ },
+ {
+  "name": "Flemminge GK",
+  "lat": 58.19611,
+  "lon": 15.03158
+ },
+ {
+  "name": "Flommens GK",
+  "lat": 55.40156,
+  "lon": 12.82999
+ },
+ {
+  "name": "Flygstadens Golfklubb",
+  "lat": 56.67586,
+  "lon": 12.81683
+ },
+ {
+  "name": "Flädje GK",
+  "lat": 56.99419,
+  "lon": 12.62667
+ },
+ {
+  "name": "Fogdö golfbana",
+  "lat": 59.41354,
+  "lon": 16.87783
+ },
+ {
+  "name": "Fors golfklubb",
+  "lat": 59.09994,
+  "lon": 18.12543
+ },
+ {
+  "name": "Forsbacka Golfklubb",
+  "lat": 59.09035,
+  "lon": 12.61713
+ },
+ {
+  "name": "Forsgårdens Golfklubb",
+  "lat": 57.49821,
+  "lon": 12.10657
+ },
+ {
+  "name": "Forshaga GK",
+  "lat": 59.59776,
+  "lon": 13.418
+ },
+ {
+  "name": "Frösåker golfklubb",
+  "lat": 59.53883,
+  "lon": 16.75027
+ },
+ {
+  "name": "Fullerö golfklubb",
+  "lat": 59.56602,
+  "lon": 16.50222
+ },
+ {
+  "name": "Funäsdalsfjällens Golfklubb",
+  "lat": 62.53243,
+  "lon": 12.62454
+ },
+ {
+  "name": "Furudals Bruks Golfklubb",
+  "lat": 61.19198,
+  "lon": 15.18073
+ },
+ {
+  "name": "Fågelbro Golf & Country Club",
+  "lat": 59.2734,
+  "lon": 18.55966
+ },
+ {
+  "name": "Gagnefs golfklubb",
+  "lat": 60.53103,
+  "lon": 15.04139
+ },
+ {
+  "name": "Glasrikets Golfklubb",
+  "lat": 56.89827,
+  "lon": 14.86696
+ },
+ {
+  "name": "Glumslövs Golf",
+  "lat": 55.94566,
+  "lon": 12.82376
+ },
+ {
+  "name": "GolfStar Kungsängen",
+  "lat": 59.52319,
+  "lon": 17.71555
+ },
+ {
+  "name": "Gotska GK",
+  "lat": 57.65411,
+  "lon": 18.32826
+ },
+ {
+  "name": "Green",
+  "lat": 57.78237,
+  "lon": 11.94945
+ },
+ {
+  "name": "Green Zone Golf / Tornio Golf (Meri-Lapin Golfklubi )",
+  "lat": 65.86155,
+  "lon": 24.13251
+ },
+ {
+  "name": "Gripsholms Golfklubb",
+  "lat": 59.26227,
+  "lon": 17.19976
+ },
+ {
+  "name": "Grytsberg",
+  "lat": 59.10676,
+  "lon": 16.98687
+ },
+ {
+  "name": "Gränna Golfklubb",
+  "lat": 57.98474,
+  "lon": 14.4184
+ },
+ {
+  "name": "Gräppås Golfklubb",
+  "lat": 57.43821,
+  "lon": 11.9741
+ },
+ {
+  "name": "Grönhögen GK",
+  "lat": 56.27615,
+  "lon": 16.39903
+ },
+ {
+  "name": "Grönlunds Golfklubb",
+  "lat": 59.85733,
+  "lon": 18.06945
+ },
+ {
+  "name": "Gullbringa Golf & Country Club",
+  "lat": 57.88307,
+  "lon": 11.77157
+ },
+ {
+  "name": "Gullbringa Pay & Play",
+  "lat": 57.88914,
+  "lon": 11.78356
+ },
+ {
+  "name": "Gullringens Golfklubb",
+  "lat": 57.79553,
+  "lon": 15.70877
+ },
+ {
+  "name": "Gumbalde",
+  "lat": 57.28675,
+  "lon": 18.472
+ },
+ {
+  "name": "Gävle GolfKlubb",
+  "lat": 60.69974,
+  "lon": 17.17641
+ },
+ {
+  "name": "Götaströms Golfklubb",
+  "lat": 57.45919,
+  "lon": 14.10265
+ },
+ {
+  "name": "Göteborgs Golf Klubb",
+  "lat": 57.61215,
+  "lon": 11.93128
+ },
+ {
+  "name": "Hagge Golfklubb",
+  "lat": 60.11301,
+  "lon": 15.25056
+ },
+ {
+  "name": "Hallskaviks GK",
+  "lat": 60.03666,
+  "lon": 18.59307
+ },
+ {
+  "name": "Halmstad Golfklubb Tylösands",
+  "lat": 56.65698,
+  "lon": 12.74705
+ },
+ {
+  "name": "Halmstad Tönnersjö Golfbana",
+  "lat": 56.61799,
+  "lon": 13.06624
+ },
+ {
+  "name": "Hammarö GK",
+  "lat": 59.29923,
+  "lon": 13.54962
+ },
+ {
+  "name": "Haninge Golfklubb",
+  "lat": 59.11097,
+  "lon": 18.19565
+ },
+ {
+  "name": "HaningeStrand Golfklubb",
+  "lat": 59.09885,
+  "lon": 18.18698
+ },
+ {
+  "name": "Happy Golfer Stockholm",
+  "lat": 59.16814,
+  "lon": 17.74586
+ },
+ {
+  "name": "Harabäckens golfbana",
+  "lat": 57.13331,
+  "lon": 12.39881
+ },
+ {
+  "name": "Haverdals Golfklubb",
+  "lat": 56.71432,
+  "lon": 12.70383
+ },
+ {
+  "name": "Hede-Vemdalens Golfklubb",
+  "lat": 62.42338,
+  "lon": 13.50806
+ },
+ {
+  "name": "Hedemora Golfklubb",
+  "lat": 60.24384,
+  "lon": 15.91839
+ },
+ {
+  "name": "Hellasgårdens fotbollsgolf",
+  "lat": 59.29351,
+  "lon": 18.15583
+ },
+ {
+  "name": "Helsingborgs Golfklubb",
+  "lat": 56.1608,
+  "lon": 12.56575
+ },
+ {
+  "name": "Herrljunga Golfklubb",
+  "lat": 58.04507,
+  "lon": 13.09228
+ },
+ {
+  "name": "Hesslegårdens GK",
+  "lat": 56.14457,
+  "lon": 13.75321
+ },
+ {
+  "name": "Hills Golf & Country Club",
+  "lat": 57.62362,
+  "lon": 12.00007
+ },
+ {
+  "name": "Hills Valley Course",
+  "lat": 57.61884,
+  "lon": 12.02494
+ },
+ {
+  "name": "Hisingens Golf Center",
+  "lat": 57.74917,
+  "lon": 11.88284
+ },
+ {
+  "name": "Hofors Golfklubb",
+  "lat": 60.52193,
+  "lon": 16.37056
+ },
+ {
+  "name": "Holms Golfklubb",
+  "lat": 56.75608,
+  "lon": 12.87263
+ },
+ {
+  "name": "Hooks Golfklubb",
+  "lat": 57.54046,
+  "lon": 14.27944
+ },
+ {
+  "name": "Hudiksvalls Golfbana",
+  "lat": 61.70384,
+  "lon": 17.12507
+ },
+ {
+  "name": "Hulta Golfklubb",
+  "lat": 57.6964,
+  "lon": 12.57718
+ },
+ {
+  "name": "Huvudstadens GK Lövsättra",
+  "lat": 59.61315,
+  "lon": 18.33652
+ },
+ {
+  "name": "Huvudstadens Golfklubb - Lindö",
+  "lat": 59.55755,
+  "lon": 18.02993
+ },
+ {
+  "name": "Hylliekrokens Golfcenter",
+  "lat": 55.59296,
+  "lon": 12.94414
+ },
+ {
+  "name": "Hälla Golf",
+  "lat": 59.61287,
+  "lon": 16.62971
+ },
+ {
+  "name": "Härnösand GK",
+  "lat": 62.67042,
+  "lon": 17.95868
+ },
+ {
+  "name": "Hässelby Golf",
+  "lat": 59.39125,
+  "lon": 17.78726
+ },
+ {
+  "name": "Hässlö Golf",
+  "lat": 59.58873,
+  "lon": 16.62156
+ },
+ {
+  "name": "Höganäs Golfklubb",
+  "lat": 56.18334,
+  "lon": 12.57301
+ },
+ {
+  "name": "Högbo GK",
+  "lat": 60.65882,
+  "lon": 16.81658
+ },
+ {
+  "name": "Hökensås Golfklubb",
+  "lat": 58.25028,
+  "lon": 14.21634
+ },
+ {
+  "name": "Hörlycke golfbana",
+  "lat": 58.24741,
+  "lon": 12.26
+ },
+ {
+  "name": "Idrefjällens Golfklubb",
+  "lat": 61.87928,
+  "lon": 12.6948
+ },
+ {
+  "name": "Ingarö GK",
+  "lat": 59.2839,
+  "lon": 18.45347
+ },
+ {
+  "name": "Ingelsta Stadium Golf",
+  "lat": 58.62877,
+  "lon": 16.16704
+ },
+ {
+  "name": "Ingetorps Golfklubb",
+  "lat": 57.932,
+  "lon": 11.87766
+ },
+ {
+  "name": "International GC",
+  "lat": 59.69379,
+  "lon": 18.02119
+ },
+ {
+  "name": "Isabergs golfklubb",
+  "lat": 57.44414,
+  "lon": 13.65518
+ },
+ {
+  "name": "Jarlabanke Golfklubb (Prästgården)",
+  "lat": 59.48882,
+  "lon": 18.07591
+ },
+ {
+  "name": "Jarlabanke Golfklubb (Skogberga)",
+  "lat": 59.49094,
+  "lon": 18.09201
+ },
+ {
+  "name": "Johannesberg Golf & CC",
+  "lat": 59.72733,
+  "lon": 18.19202
+ },
+ {
+  "name": "Järna Golf @ Kallfors Golfklubb",
+  "lat": 59.11274,
+  "lon": 17.55604
+ },
+ {
+  "name": "Jönköpings Golf Klubb",
+  "lat": 57.74848,
+  "lon": 14.13518
+ },
+ {
+  "name": "Jönåkers golfklubb",
+  "lat": 58.75191,
+  "lon": 16.71135
+ },
+ {
+  "name": "Kalix Golfklubb",
+  "lat": 65.83669,
+  "lon": 23.14624
+ },
+ {
+  "name": "Kallfors Golfklubb",
+  "lat": 59.10873,
+  "lon": 17.53508
+ },
+ {
+  "name": "Kalmar Golfklubb",
+  "lat": 56.71636,
+  "lon": 16.34167
+ },
+ {
+  "name": "Karlshamns Golfklubb",
+  "lat": 56.20934,
+  "lon": 14.76452
+ },
+ {
+  "name": "Karlskoga Golfklubb",
+  "lat": 59.30316,
+  "lon": 14.58372
+ },
+ {
+  "name": "Karlstad GK",
+  "lat": 59.43459,
+  "lon": 13.51419
+ },
+ {
+  "name": "Kiladalens golfbana",
+  "lat": 58.73515,
+  "lon": 16.89932
+ },
+ {
+  "name": "Kils GK",
+  "lat": 59.55146,
+  "lon": 13.34758
+ },
+ {
+  "name": "Kinds Golfklubb",
+  "lat": 57.46142,
+  "lon": 13.17646
+ },
+ {
+  "name": "Klosterfjordens GK",
+  "lat": 57.22268,
+  "lon": 12.22822
+ },
+ {
+  "name": "Klövsjö-Vemdalens Golfklubb",
+  "lat": 62.48497,
+  "lon": 14.21973
+ },
+ {
+  "name": "Knistad Golf & Country Club",
+  "lat": 58.42101,
+  "lon": 13.94887
+ },
+ {
+  "name": "Koberg Golfklubb",
+  "lat": 58.16491,
+  "lon": 12.39807
+ },
+ {
+  "name": "Korthålsabanan",
+  "lat": 55.90747,
+  "lon": 12.81125
+ },
+ {
+  "name": "Korthålsbanan",
+  "lat": 61.29863,
+  "lon": 17.03991
+ },
+ {
+  "name": "Kristianstads Golfklubb",
+  "lat": 55.92499,
+  "lon": 14.2702
+ },
+ {
+  "name": "Kristinehamns golfklubb",
+  "lat": 59.33776,
+  "lon": 14.13942
+ },
+ {
+  "name": "Kumla Golfklubb",
+  "lat": 59.11704,
+  "lon": 15.24816
+ },
+ {
+  "name": "Kungl. Drottningholms Golfklubb",
+  "lat": 59.32204,
+  "lon": 17.85433
+ },
+ {
+  "name": "Kungsbacka Golfklubb",
+  "lat": 57.49134,
+  "lon": 11.97372
+ },
+ {
+  "name": "Kungälv-Kode Golfklubb",
+  "lat": 57.95683,
+  "lon": 11.80337
+ },
+ {
+  "name": "Kvicksunds Golfklubb",
+  "lat": 59.44356,
+  "lon": 16.35477
+ },
+ {
+  "name": "Källebackens golfbana",
+  "lat": 57.20207,
+  "lon": 13.60976
+ },
+ {
+  "name": "Kävlinge GK",
+  "lat": 55.79363,
+  "lon": 13.15326
+ },
+ {
+  "name": "Kårsta golfklubb",
+  "lat": 59.35074,
+  "lon": 15.19936
+ },
+ {
+  "name": "Köpings golfklubb",
+  "lat": 59.55182,
+  "lon": 15.94883
+ },
+ {
+  "name": "Lagan Golf",
+  "lat": 56.92537,
+  "lon": 13.9765
+ },
+ {
+  "name": "Laholms Golfklubb",
+  "lat": 56.43593,
+  "lon": 13.12937
+ },
+ {
+  "name": "Landeryds Golfklubb",
+  "lat": 58.35724,
+  "lon": 15.71597
+ },
+ {
+  "name": "Landeryds Golfklubb - Vesterbybanan",
+  "lat": 58.23839,
+  "lon": 15.67323
+ },
+ {
+  "name": "Landskrona Golfklubb",
+  "lat": 55.90896,
+  "lon": 12.81303
+ },
+ {
+  "name": "Lanna Lodge Golf Resort",
+  "lat": 59.24462,
+  "lon": 14.89965
+ },
+ {
+  "name": "Laröds drivingrange",
+  "lat": 56.10173,
+  "lon": 12.67242
+ },
+ {
+  "name": "Leksands Golfklubb",
+  "lat": 60.74864,
+  "lon": 15.03316
+ },
+ {
+  "name": "Lerjedalens Golfklubb",
+  "lat": 57.79434,
+  "lon": 12.11901
+ },
+ {
+  "name": "Leråkra Golfkllubb",
+  "lat": 56.19544,
+  "lon": 15.36183
+ },
+ {
+  "name": "Lidingö Golfklubb",
+  "lat": 59.37888,
+  "lon": 18.12711
+ },
+ {
+  "name": "Lidköpings Golfklubb",
+  "lat": 58.48722,
+  "lon": 13.26688
+ },
+ {
+  "name": "Linde GK",
+  "lat": 59.58336,
+  "lon": 15.25312
+ },
+ {
+  "name": "Linköpings Golfklubb",
+  "lat": 58.39976,
+  "lon": 15.56397
+ },
+ {
+  "name": "Lisinge Golfklubb",
+  "lat": 59.70296,
+  "lon": 18.33335
+ },
+ {
+  "name": "Ljungbyheds Golfklubb",
+  "lat": 56.07447,
+  "lon": 13.21566
+ },
+ {
+  "name": "Ljunghusens GK",
+  "lat": 55.39274,
+  "lon": 12.90896
+ },
+ {
+  "name": "Ljusdals Golfklubb",
+  "lat": 61.81445,
+  "lon": 16.1253
+ },
+ {
+  "name": "Ljusterö Golf",
+  "lat": 59.5081,
+  "lon": 18.56903
+ },
+ {
+  "name": "Lugnets Golfbana",
+  "lat": 57.66946,
+  "lon": 18.36237
+ },
+ {
+  "name": "Luleå Golfklubb",
+  "lat": 65.68632,
+  "lon": 22.08805
+ },
+ {
+  "name": "Lunds Akademiska Golfklubb",
+  "lat": 55.71649,
+  "lon": 13.27258
+ },
+ {
+  "name": "Lundsbergs Golfklubb",
+  "lat": 59.48924,
+  "lon": 14.18235
+ },
+ {
+  "name": "Lundsbrunn Golfklubb",
+  "lat": 58.47709,
+  "lon": 13.43197
+ },
+ {
+  "name": "Lycke Golf & Countryclub",
+  "lat": 57.8646,
+  "lon": 11.70867
+ },
+ {
+  "name": "Lyckorna Golfklubb",
+  "lat": 58.19736,
+  "lon": 11.90268
+ },
+ {
+  "name": "Lycksele Golfklubb",
+  "lat": 64.60511,
+  "lon": 18.69391
+ },
+ {
+  "name": "Lydde",
+  "lat": 57.49697,
+  "lon": 12.71418
+ },
+ {
+  "name": "Lysegårdens Golfklubb",
+  "lat": 57.94176,
+  "lon": 12.03188
+ },
+ {
+  "name": "Lysekils Golfklubb",
+  "lat": 58.37034,
+  "lon": 11.54919
+ },
+ {
+  "name": "Lysingsbadets golfklubb",
+  "lat": 57.73492,
+  "lon": 16.66506
+ },
+ {
+  "name": "Läckö Golfklubb",
+  "lat": 58.65366,
+  "lon": 13.11171
+ },
+ {
+  "name": "Mackmyra Golf",
+  "lat": 60.63341,
+  "lon": 16.96624
+ },
+ {
+  "name": "Maglarps golfklubb",
+  "lat": 55.39761,
+  "lon": 13.03094
+ },
+ {
+  "name": "Malmö Burlöv Golfklubb",
+  "lat": 55.61815,
+  "lon": 13.07096
+ },
+ {
+  "name": "Malmö City GK, Kvarnbybanan",
+  "lat": 55.58302,
+  "lon": 13.10642
+ },
+ {
+  "name": "Malungs Golfklubb",
+  "lat": 60.62912,
+  "lon": 13.75311
+ },
+ {
+  "name": "Mariestads Golfklubb",
+  "lat": 58.69714,
+  "lon": 13.75902
+ },
+ {
+  "name": "Marks Golfklubb",
+  "lat": 57.50009,
+  "lon": 12.71375
+ },
+ {
+  "name": "Matfors Golfklubb",
+  "lat": 62.34904,
+  "lon": 17.04257
+ },
+ {
+  "name": "Mauritzberg",
+  "lat": 58.60106,
+  "lon": 16.66685
+ },
+ {
+  "name": "Melleruds Golfklubb",
+  "lat": 58.70172,
+  "lon": 12.48721
+ },
+ {
+  "name": "Mjölby Golfklubb",
+  "lat": 58.30809,
+  "lon": 15.10393
+ },
+ {
+  "name": "Mjölkeröds Golfbana",
+  "lat": 58.75242,
+  "lon": 11.24061
+ },
+ {
+  "name": "Mora golfklubb",
+  "lat": 61.01743,
+  "lon": 14.56131
+ },
+ {
+  "name": "Motala GK",
+  "lat": 58.51281,
+  "lon": 15.04575
+ },
+ {
+  "name": "Mälarbadens golfklubb",
+  "lat": 59.44903,
+  "lon": 16.43318
+ },
+ {
+  "name": "Mälarö Golfklubb Skytteholm",
+  "lat": 59.312,
+  "lon": 17.68075
+ },
+ {
+  "name": "Mölle Golfklubb",
+  "lat": 56.2966,
+  "lon": 12.47027
+ },
+ {
+  "name": "Mölndals Golfklubb",
+  "lat": 57.58361,
+  "lon": 12.13452
+ },
+ {
+  "name": "Mönsterås GK",
+  "lat": 57.04384,
+  "lon": 16.42257
+ },
+ {
+  "name": "Möre golfklubb",
+  "lat": 56.44951,
+  "lon": 16.09387
+ },
+ {
+  "name": "Nacka Golfklubb",
+  "lat": 59.33526,
+  "lon": 18.36086
+ },
+ {
+  "name": "Naturligtvis golf & country",
+  "lat": 55.57525,
+  "lon": 13.32631
+ },
+ {
+  "name": "Nicklastorps Golfklubb",
+  "lat": 56.22455,
+  "lon": 15.54639
+ },
+ {
+  "name": "Nifsta GK",
+  "lat": 59.7298,
+  "lon": 18.15011
+ },
+ {
+  "name": "Nora Golfklubb",
+  "lat": 59.49773,
+  "lon": 15.08372
+ },
+ {
+  "name": "Norderöns Golfklubb",
+  "lat": 63.1559,
+  "lon": 14.36372
+ },
+ {
+  "name": "Norra Backa Golfklubb",
+  "lat": 58.61798,
+  "lon": 11.31961
+ },
+ {
+  "name": "Norrfällsviken GK",
+  "lat": 62.98249,
+  "lon": 18.53254
+ },
+ {
+  "name": "Norrmjöle golfbana",
+  "lat": 63.66203,
+  "lon": 20.13582
+ },
+ {
+  "name": "Norråva Golfklubb",
+  "lat": 59.37,
+  "lon": 18.55178
+ },
+ {
+  "name": "Norsjö Golfklubb",
+  "lat": 64.98868,
+  "lon": 19.4917
+ },
+ {
+  "name": "Nybro golfklubb",
+  "lat": 56.69569,
+  "lon": 15.98368
+ },
+ {
+  "name": "Nyköpings Golfklubb",
+  "lat": 58.72589,
+  "lon": 16.97758
+ },
+ {
+  "name": "Nynäshamns Golfklubb",
+  "lat": 59.00905,
+  "lon": 17.88387
+ },
+ {
+  "name": "När Golfklubb",
+  "lat": 57.24403,
+  "lon": 18.64931
+ },
+ {
+  "name": "Näreby Golfbana",
+  "lat": 58.21382,
+  "lon": 11.44566
+ },
+ {
+  "name": "Nässjö Golfklubb",
+  "lat": 57.67433,
+  "lon": 14.66907
+ },
+ {
+  "name": "Olandsbygdens GK",
+  "lat": 60.07522,
+  "lon": 18.11746
+ },
+ {
+  "name": "Omberg Golf Resort",
+  "lat": 58.25803,
+  "lon": 14.6209
+ },
+ {
+  "name": "Onsjö Golfklubb",
+  "lat": 58.33117,
+  "lon": 12.32665
+ },
+ {
+  "name": "Orresta Golf & Konferens",
+  "lat": 59.66045,
+  "lon": 16.83982
+ },
+ {
+  "name": "Oskarshamns Golfklubb.",
+  "lat": 57.19387,
+  "lon": 16.39158
+ },
+ {
+  "name": "Oxie GK",
+  "lat": 55.54966,
+  "lon": 13.06374
+ },
+ {
+  "name": "Partille Golfklubb",
+  "lat": 57.69187,
+  "lon": 12.10825
+ },
+ {
+  "name": "Perstorps Golfklubb",
+  "lat": 56.12296,
+  "lon": 13.41374
+ },
+ {
+  "name": "Piteå Golfklubb",
+  "lat": 65.32162,
+  "lon": 21.53503
+ },
+ {
+  "name": "Plantis Äventyrsgolf",
+  "lat": 58.16708,
+  "lon": 13.55254
+ },
+ {
+  "name": "Private Golf Course",
+  "lat": 63.66493,
+  "lon": 13.48452
+ },
+ {
+  "name": "Ramkvilla GK",
+  "lat": 57.20743,
+  "lon": 14.94096
+ },
+ {
+  "name": "Ramundbergets golfbana",
+  "lat": 62.70074,
+  "lon": 12.39429
+ },
+ {
+  "name": "Reftele golfklubb",
+  "lat": 57.20207,
+  "lon": 13.60976
+ },
+ {
+  "name": "Rikstens GK",
+  "lat": 59.16995,
+  "lon": 17.93849
+ },
+ {
+  "name": "Ringenäs Golfklubb",
+  "lat": 56.68722,
+  "lon": 12.7206
+ },
+ {
+  "name": "Robertsfors Golfklubb",
+  "lat": 64.18097,
+  "lon": 20.86914
+ },
+ {
+  "name": "Romeleåsens golfklubb",
+  "lat": 55.59287,
+  "lon": 13.52166
+ },
+ {
+  "name": "Ronneby Golfklubb",
+  "lat": 56.18611,
+  "lon": 15.28948
+ },
+ {
+  "name": "Rosenkälla GK",
+  "lat": 59.50127,
+  "lon": 18.15663
+ },
+ {
+  "name": "Roslagens Golfklubb",
+  "lat": 59.80271,
+  "lon": 18.78324
+ },
+ {
+  "name": "Rotebro Golf",
+  "lat": 59.47989,
+  "lon": 17.88717
+ },
+ {
+  "name": "Rya East Course",
+  "lat": 55.97627,
+  "lon": 12.76992
+ },
+ {
+  "name": "Rya Old Course",
+  "lat": 55.9756,
+  "lon": 12.76237
+ },
+ {
+  "name": "Ryfors GK",
+  "lat": 57.89894,
+  "lon": 13.81567
+ },
+ {
+  "name": "Rättviks Golfklubb",
+  "lat": 60.89765,
+  "lon": 15.11446
+ },
+ {
+  "name": "Rönnebäcks golfbana",
+  "lat": 55.53303,
+  "lon": 13.10535
+ },
+ {
+  "name": "SAIK Golfklubb",
+  "lat": 60.59508,
+  "lon": 16.76431
+ },
+ {
+  "name": "Sala golfklubb",
+  "lat": 59.94567,
+  "lon": 16.71274
+ },
+ {
+  "name": "Salems Golfklubb",
+  "lat": 59.25924,
+  "lon": 17.60639
+ },
+ {
+  "name": "Saltsjöbadens Golfklubb",
+  "lat": 59.28409,
+  "lon": 18.25783
+ },
+ {
+  "name": "Samuelsdals golfklubb",
+  "lat": 60.58045,
+  "lon": 15.61865
+ },
+ {
+  "name": "Sand Golf Club",
+  "lat": 57.85154,
+  "lon": 14.03836
+ },
+ {
+  "name": "Sandnäsets GK",
+  "lat": 63.29308,
+  "lon": 14.49956
+ },
+ {
+  "name": "Sankt Arild Golfklubb",
+  "lat": 56.25499,
+  "lon": 12.59506
+ },
+ {
+  "name": "Sankt Ibbs GK",
+  "lat": 55.91345,
+  "lon": 12.70355
+ },
+ {
+  "name": "Saxnäs Golfklubb",
+  "lat": 56.69668,
+  "lon": 16.48769
+ },
+ {
+  "name": "Saxå Golfklubb",
+  "lat": 59.79669,
+  "lon": 14.35759
+ },
+ {
+  "name": "Sigtunabygdens Golfklubb",
+  "lat": 59.64504,
+  "lon": 17.73429
+ },
+ {
+  "name": "Sisjö Golfklubb",
+  "lat": 57.64366,
+  "lon": 11.96707
+ },
+ {
+  "name": "Sjöbo golfklubb",
+  "lat": 55.64545,
+  "lon": 13.65029
+ },
+ {
+  "name": "Sjögärde Golfklubb",
+  "lat": 57.35228,
+  "lon": 12.25536
+ },
+ {
+  "name": "Skaftö Golfklubb",
+  "lat": 58.23489,
+  "lon": 11.44668
+ },
+ {
+  "name": "Skellefteå GK",
+  "lat": 64.70452,
+  "lon": 20.97519
+ },
+ {
+  "name": "Skepptuna Golfklubb",
+  "lat": 59.68346,
+  "lon": 18.11168
+ },
+ {
+  "name": "Skerikes golfbana",
+  "lat": 59.64943,
+  "lon": 16.47896
+ },
+ {
+  "name": "Skogaby Golfklubb",
+  "lat": 56.54055,
+  "lon": 13.17367
+ },
+ {
+  "name": "Skyrups golfklubb",
+  "lat": 56.13272,
+  "lon": 13.67158
+ },
+ {
+  "name": "Skön Golf",
+  "lat": 62.4424,
+  "lon": 17.26728
+ },
+ {
+  "name": "Skönsberg Bangolf",
+  "lat": 62.40009,
+  "lon": 17.33859
+ },
+ {
+  "name": "Skövde Golfklubb",
+  "lat": 58.36458,
+  "lon": 13.81017
+ },
+ {
+  "name": "Slite Golfklubb",
+  "lat": 57.71766,
+  "lon": 18.74324
+ },
+ {
+  "name": "Smådalarö Gård Golf",
+  "lat": 59.16336,
+  "lon": 18.44556
+ },
+ {
+  "name": "Snöå Golfklubb",
+  "lat": 60.53661,
+  "lon": 14.43928
+ },
+ {
+  "name": "Sofiedals golfbana",
+  "lat": 55.53829,
+  "lon": 13.06163
+ },
+ {
+  "name": "Sofielund GK",
+  "lat": 59.5331,
+  "lon": 17.56967
+ },
+ {
+  "name": "Sollefteå Golfklubb",
+  "lat": 63.16608,
+  "lon": 17.00976
+ },
+ {
+  "name": "Sollentuna GK",
+  "lat": 59.47025,
+  "lon": 17.89878
+ },
+ {
+  "name": "Sollerö Golfklubb",
+  "lat": 60.90748,
+  "lon": 14.58069
+ },
+ {
+  "name": "Solön Golfklubb",
+  "lat": 60.90733,
+  "lon": 14.57866
+ },
+ {
+  "name": "Sommarro GK",
+  "lat": 59.3558,
+  "lon": 13.47008
+ },
+ {
+  "name": "Sotenäs Golfklubb",
+  "lat": 58.43554,
+  "lon": 11.37887
+ },
+ {
+  "name": "Stallarholmens Golfklubb",
+  "lat": 59.34123,
+  "lon": 17.24596
+ },
+ {
+  "name": "Stenungsund Golfklubb",
+  "lat": 58.02273,
+  "lon": 11.86781
+ },
+ {
+  "name": "Stockholms Golfklubb",
+  "lat": 59.39659,
+  "lon": 18.02522
+ },
+ {
+  "name": "Stora Lundby Golfklubb",
+  "lat": 57.83239,
+  "lon": 12.25062
+ },
+ {
+  "name": "Storsjöbygdens golfklubb",
+  "lat": 63.043,
+  "lon": 14.80278
+ },
+ {
+  "name": "Strands Golfklubb",
+  "lat": 59.39825,
+  "lon": 16.79132
+ },
+ {
+  "name": "Strandtorps Golfklubb",
+  "lat": 56.64227,
+  "lon": 12.8995
+ },
+ {
+  "name": "Strängnäs Golfklubb",
+  "lat": 59.34602,
+  "lon": 17.02112
+ },
+ {
+  "name": "Strömsholms Golfklubb",
+  "lat": 59.54859,
+  "lon": 16.24366
+ },
+ {
+  "name": "Strömstads Golfklubb",
+  "lat": 58.94989,
+  "lon": 11.16251
+ },
+ {
+  "name": "Suderbys",
+  "lat": 57.57914,
+  "lon": 18.21635
+ },
+ {
+  "name": "Sundsta Säteri Golf",
+  "lat": 59.75648,
+  "lon": 18.57347
+ },
+ {
+  "name": "Sundsvalls Golfklubb",
+  "lat": 62.28373,
+  "lon": 17.38781
+ },
+ {
+  "name": "Sunne GK",
+  "lat": 59.80975,
+  "lon": 13.12771
+ },
+ {
+  "name": "Surahammars Golfklubb",
+  "lat": 59.72375,
+  "lon": 16.23722
+ },
+ {
+  "name": "Svanskogen",
+  "lat": 60.09207,
+  "lon": 14.97511
+ },
+ {
+  "name": "Svartinge Golfklubb",
+  "lat": 59.49,
+  "lon": 17.8758
+ },
+ {
+  "name": "Särö Golf Club",
+  "lat": 57.50585,
+  "lon": 11.95667
+ },
+ {
+  "name": "Säters golfbana",
+  "lat": 60.33715,
+  "lon": 15.69421
+ },
+ {
+  "name": "Söderby Golf Uppsala",
+  "lat": 59.81323,
+  "lon": 17.48799
+ },
+ {
+  "name": "Söderköpings Golfklubb",
+  "lat": 58.4938,
+  "lon": 16.17648
+ },
+ {
+  "name": "Söderslätts GK",
+  "lat": 55.46649,
+  "lon": 13.07282
+ },
+ {
+  "name": "Södertörns Golfklubb",
+  "lat": 59.14849,
+  "lon": 18.13036
+ },
+ {
+  "name": "Söderåsens golfklubb",
+  "lat": 56.0484,
+  "lon": 12.94638
+ },
+ {
+  "name": "Sölvesborgs Golfklubb",
+  "lat": 56.04238,
+  "lon": 14.60492
+ },
+ {
+  "name": "Sörfjärdens golfklubb",
+  "lat": 62.01994,
+  "lon": 17.39919
+ },
+ {
+  "name": "Sörfors golfbana",
+  "lat": 63.85318,
+  "lon": 20.02045
+ },
+ {
+  "name": "Tee Box",
+  "lat": 57.7826,
+  "lon": 11.94979
+ },
+ {
+  "name": "Tegelberga Golfklubb",
+  "lat": 55.45794,
+  "lon": 13.23001
+ },
+ {
+  "name": "The National",
+  "lat": 55.56909,
+  "lon": 13.18874
+ },
+ {
+  "name": "Timrå Golfklubb",
+  "lat": 62.50632,
+  "lon": 17.42274
+ },
+ {
+  "name": "Tjulsta Golfklubb",
+  "lat": 59.59923,
+  "lon": 17.99987
+ },
+ {
+  "name": "Tjörns Golfklubb",
+  "lat": 58.00563,
+  "lon": 11.64478
+ },
+ {
+  "name": "Tobo Golfklubb",
+  "lat": 57.57676,
+  "lon": 15.81401
+ },
+ {
+  "name": "Tofta Golf",
+  "lat": 56.86156,
+  "lon": 13.91158
+ },
+ {
+  "name": "Tomelilla GK",
+  "lat": 55.53213,
+  "lon": 13.97259
+ },
+ {
+  "name": "Torekov Golfklubb",
+  "lat": 56.43901,
+  "lon": 12.64491
+ },
+ {
+  "name": "Torreby Golfklubb",
+  "lat": 58.43946,
+  "lon": 11.59725
+ },
+ {
+  "name": "Torsby GK",
+  "lat": 60.14053,
+  "lon": 13.03116
+ },
+ {
+  "name": "Torshälla golfklubb",
+  "lat": 59.41037,
+  "lon": 16.44933
+ },
+ {
+  "name": "Torslanda Golfklubb",
+  "lat": 57.70376,
+  "lon": 11.77912
+ },
+ {
+  "name": "Tortuna Golfklubb",
+  "lat": 59.66073,
+  "lon": 16.72932
+ },
+ {
+  "name": "Tranås Golfklubb",
+  "lat": 58.05,
+  "lon": 15.00073
+ },
+ {
+  "name": "Trelleborgs GK",
+  "lat": 55.37257,
+  "lon": 13.08674
+ },
+ {
+  "name": "Trosa Golfklubb",
+  "lat": 58.87387,
+  "lon": 17.54705
+ },
+ {
+  "name": "Troxhammar Golfklubb",
+  "lat": 59.3156,
+  "lon": 17.76197
+ },
+ {
+  "name": "Trummenäs Golfklubb",
+  "lat": 56.16036,
+  "lon": 15.73748
+ },
+ {
+  "name": "Tyresö Golf",
+  "lat": 59.25107,
+  "lon": 18.23279
+ },
+ {
+  "name": "Täby GK",
+  "lat": 59.50325,
+  "lon": 18.01879
+ },
+ {
+  "name": "Tällbergsbyarnas GK",
+  "lat": 60.81442,
+  "lon": 15.01972
+ },
+ {
+  "name": "Uddeholms GK",
+  "lat": 59.99209,
+  "lon": 13.60761
+ },
+ {
+  "name": "Uddevalla Golfklubb",
+  "lat": 58.36454,
+  "lon": 11.77835
+ },
+ {
+  "name": "Ullna Golf Club",
+  "lat": 59.4927,
+  "lon": 18.15313
+ },
+ {
+  "name": "Ulricehamns Golfklubb",
+  "lat": 57.79252,
+  "lon": 13.446
+ },
+ {
+  "name": "Ulriksdals Golf",
+  "lat": 59.38587,
+  "lon": 17.99834
+ },
+ {
+  "name": "Umeå golfklubb",
+  "lat": 63.71467,
+  "lon": 20.4082
+ },
+ {
+  "name": "Upsala golfklubb",
+  "lat": 59.84038,
+  "lon": 17.50093
+ },
+ {
+  "name": "Vadstena Golfklubb",
+  "lat": 58.4206,
+  "lon": 14.89603
+ },
+ {
+  "name": "Vallda Golf & Country Club",
+  "lat": 57.47414,
+  "lon": 12.01161
+ },
+ {
+  "name": "Vallentuna Golfklubb",
+  "lat": 59.56219,
+  "lon": 18.11217
+ },
+ {
+  "name": "Vallgårdens Golfklubb",
+  "lat": 55.64901,
+  "lon": 13.12651
+ },
+ {
+  "name": "Vara-Bjertorp Golfklubb",
+  "lat": 58.25983,
+  "lon": 13.11724
+ },
+ {
+  "name": "Varbergs Golfklubb Västra",
+  "lat": 57.05663,
+  "lon": 12.35187
+ },
+ {
+  "name": "Vasatorps Golfklubb",
+  "lat": 56.05597,
+  "lon": 12.79628
+ },
+ {
+  "name": "Vassunda Golfklubb",
+  "lat": 59.68916,
+  "lon": 17.69586
+ },
+ {
+  "name": "Veckefjärdens golfbana",
+  "lat": 63.2888,
+  "lon": 18.66887
+ },
+ {
+  "name": "Vellinge GK",
+  "lat": 55.49226,
+  "lon": 13.09881
+ },
+ {
+  "name": "Vetlanda Golfbana",
+  "lat": 57.41562,
+  "lon": 15.04608
+ },
+ {
+  "name": "Vidbynäs",
+  "lat": 59.19948,
+  "lon": 17.46085
+ },
+ {
+  "name": "Viksbergs Golfklubb",
+  "lat": 59.24621,
+  "lon": 17.62642
+ },
+ {
+  "name": "Viksjö GK",
+  "lat": 59.39991,
+  "lon": 17.81991
+ },
+ {
+  "name": "Vilshärads Golfbana",
+  "lat": 56.69306,
+  "lon": 12.68578
+ },
+ {
+  "name": "Vimmerby Golfakademi",
+  "lat": 57.67528,
+  "lon": 15.8926
+ },
+ {
+  "name": "Vinbergs Golfklubb",
+  "lat": 56.96446,
+  "lon": 12.55628
+ },
+ {
+  "name": "Visby Golfklubb",
+  "lat": 57.44514,
+  "lon": 18.12853
+ },
+ {
+  "name": "Vreta Kloster golfklubb",
+  "lat": 58.52869,
+  "lon": 15.51477
+ },
+ {
+  "name": "Väddö Golfklubb",
+  "lat": 59.95962,
+  "lon": 18.83421
+ },
+ {
+  "name": "Värpinge Golfbana",
+  "lat": 55.70876,
+  "lon": 13.15238
+ },
+ {
+  "name": "Västerviks Golfklubb",
+  "lat": 57.7719,
+  "lon": 16.65903
+ },
+ {
+  "name": "Västerås golfklubb",
+  "lat": 59.62781,
+  "lon": 16.50863
+ },
+ {
+  "name": "Växjö Golfklubb",
+  "lat": 56.9021,
+  "lon": 14.77308
+ },
+ {
+  "name": "Vårdsbergs Golfklubb",
+  "lat": 58.41224,
+  "lon": 15.7481
+ },
+ {
+  "name": "Vårgårda Golfbana",
+  "lat": 58.03102,
+  "lon": 12.86172
+ },
+ {
+  "name": "Wattholma Golfklubb",
+  "lat": 60.03112,
+  "lon": 17.74128
+ },
+ {
+  "name": "Waxholms Golfklubb",
+  "lat": 59.39073,
+  "lon": 18.25521
+ },
+ {
+  "name": "Wermdö Golf and Country Club",
+  "lat": 59.30555,
+  "lon": 18.46816
+ },
+ {
+  "name": "Wiredaholms golfbana",
+  "lat": 57.91607,
+  "lon": 14.64639
+ },
+ {
+  "name": "Wittsjö Golfklubb",
+  "lat": 56.347,
+  "lon": 13.70644
+ },
+ {
+  "name": "Woodlands Country Club",
+  "lat": 56.23439,
+  "lon": 13.18279
+ },
+ {
+  "name": "World of Golf Mini Cource",
+  "lat": 57.64063,
+  "lon": 11.92292
+ },
+ {
+  "name": "World of Golf Scandinavia",
+  "lat": 57.64316,
+  "lon": 11.92777
+ },
+ {
+  "name": "Wäsby GK",
+  "lat": 59.53804,
+  "lon": 17.96035
+ },
+ {
+  "name": "Ystads golfklubb",
+  "lat": 55.44039,
+  "lon": 13.92614
+ },
+ {
+  "name": "Älmhults Golfklubb",
+  "lat": 56.56512,
+  "lon": 14.1718
+ },
+ {
+  "name": "Älvkarleby Golfklubb",
+  "lat": 60.59012,
+  "lon": 17.4461
+ },
+ {
+  "name": "Ängelholms Golfklubb",
+  "lat": 56.27061,
+  "lon": 13.02137
+ },
+ {
+  "name": "Äppelgårdens GK",
+  "lat": 56.42514,
+  "lon": 12.92134
+ },
+ {
+  "name": "Ätradalens Golfklubb",
+  "lat": 57.25142,
+  "lon": 12.98346
+ },
+ {
+  "name": "Ågesta Golfklubb",
+  "lat": 59.2209,
+  "lon": 18.08942
+ },
+ {
+  "name": "Åkagårdens Golfklubb",
+  "lat": 56.36502,
+  "lon": 12.79154
+ },
+ {
+  "name": "Åkersberga GK",
+  "lat": 59.51231,
+  "lon": 18.29201
+ },
+ {
+  "name": "Årjängs GK",
+  "lat": 59.33166,
+  "lon": 12.29307
+ },
+ {
+  "name": "Årsta Golf",
+  "lat": 59.29052,
+  "lon": 18.03964
+ },
+ {
+  "name": "Åtvidabergs Golfklubb",
+  "lat": 58.19895,
+  "lon": 15.97289
+ },
+ {
+  "name": "Öjestrands Golf Club",
+  "lat": 62.2418,
+  "lon": 17.30482
+ },
+ {
+  "name": "Ölands golfklubb",
+  "lat": 57.13758,
+  "lon": 16.96635
+ },
+ {
+  "name": "Örbyhus golfklubb",
+  "lat": 60.19733,
+  "lon": 17.69467
+ },
+ {
+  "name": "Örebro City Golf & Country Club - Gustavsviks",
+  "lat": 59.24836,
+  "lon": 15.21858
+ },
+ {
+  "name": "Örebro City Golf & Country Club Mosjö",
+  "lat": 59.18279,
+  "lon": 15.1426
+ },
+ {
+  "name": "Öregrunds Golfklubb",
+  "lat": 60.27499,
+  "lon": 18.4114
+ },
+ {
+  "name": "Örestads golfklubb",
+  "lat": 55.69595,
+  "lon": 13.06913
+ },
+ {
+  "name": "Öresunds Golfklubb",
+  "lat": 55.85151,
+  "lon": 12.90255
+ },
+ {
+  "name": "Örnsköldsviks Golfklubb Puttom",
+  "lat": 63.29946,
+  "lon": 18.9409
+ },
+ {
+  "name": "Österhaninge Golfklubb",
+  "lat": 59.1184,
+  "lon": 18.1658
+ },
+ {
+  "name": "Österlens golfklubb",
+  "lat": 55.61621,
+  "lon": 14.27418
+ },
+ {
+  "name": "Östersund-Frösö golfklubb",
+  "lat": 63.18173,
+  "lon": 14.49267
+ },
+ {
+  "name": "Österåkers Golfklubb",
+  "lat": 59.48746,
+  "lon": 18.25373
+ },
+ {
+  "name": "Östra Göinge Golfklubb",
+  "lat": 56.20321,
+  "lon": 14.08865
+ }
 ]

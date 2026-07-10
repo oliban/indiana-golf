@@ -42,7 +42,8 @@ def parse_overpass(payload):
 
 def main():
     print("Querying Overpass (can take a minute)...")
-    r = requests.post(OVERPASS_URL, data={"data": QUERY}, timeout=300)
+    r = requests.post(OVERPASS_URL, data={"data": QUERY}, timeout=300,
+                      headers={"User-Agent": "golf-map-builder/1.0 (personal project)"})
     r.raise_for_status()
     courses = parse_overpass(r.json())
     OUT_PATH.write_text(json.dumps(courses, ensure_ascii=False, indent=1))
