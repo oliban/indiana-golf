@@ -1,1 +1,44 @@
-<h1>Golf Map — kommer snart</h1>
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Golf Map — dina spelade banor</title>
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="login-view">
+    <form id="login-form">
+      <h1>⛳ Golf Map</h1>
+      <p>Logga in med ditt Golf-ID och se en karta över alla banor du spelat.
+         Inget sparas på servern — dina uppgifter används bara för att hämta
+         dina ronder från Min Golf och glöms sedan.</p>
+      <label>Golf-ID <input id="golfid" name="golfid" placeholder="YYMMDD-XXX"
+             autocomplete="username" required></label>
+      <label>Lösenord (Min Golf) <input id="password" name="password"
+             type="password" autocomplete="current-password" required></label>
+      <button type="submit" id="login-btn">Visa min karta</button>
+      <p id="login-status" role="status"></p>
+    </form>
+  </section>
+
+  <section id="map-view" hidden>
+    <aside id="panel">
+      <h2 id="player-name"></h2>
+      <div id="stats"></div>
+      <h3>Vanligaste medspelare</h3>
+      <ol id="partners"></ol>
+      <div id="unplaced-wrap" hidden>
+        <h3>Kunde inte placeras på kartan</h3>
+        <ul id="unplaced"></ul>
+      </div>
+      <button id="download">Ladda ner min data (JSON)</button>
+    </aside>
+    <div id="map"></div>
+  </section>
+
+  <script src="/vendor/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
