@@ -1,7 +1,9 @@
 """Stateless proxy: MinGolf credentials in, map-ready JSON out, nothing stored."""
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -14,6 +16,11 @@ _HERE = Path(__file__).parent
 app = FastAPI(docs_url=None, redoc_url=None)
 client_factory = MinGolfClient  # module-level so tests can monkeypatch
 course_index = CourseIndex.load(_HERE / "courses.json", _HERE / "aliases.json")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": "Ogiltig förfrågan"})
 
 
 class RoundsRequest(BaseModel):
@@ -33,21 +40,24 @@ def rounds(req: RoundsRequest):
     except MinGolfError:
         raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
 
-    data = aggregate(played, profile)
-    unplaced = set()
-    for c in data["courses"]:
-        coords = course_index.find(c["clubName"])
-        c["coords"] = list(coords) if coords else None
-        if coords is None:
-            unplaced.add(c["clubName"])
-    data["unplaced"] = sorted(unplaced)
-    data["profile"] = {
-        "name": f"{profile.get('firstName', '')} {profile.get('lastName', '')}".strip(),
-        "golfId": profile.get("golfId"),
-        "homeClub": profile.get("homeClubName"),
-        "hcp": profile.get("hcp"),
-        "lowestHcp": profile.get("lowestHcp"),
-    }
+    try:
+        data = aggregate(played, profile)
+        unplaced = set()
+        for c in data["courses"]:
+            coords = course_index.find(c["clubName"])
+            c["coords"] = list(coords) if coords else None
+            if coords is None:
+                unplaced.add(c["clubName"])
+        data["unplaced"] = sorted(unplaced)
+        data["profile"] = {
+            "name": f"{profile.get('firstName', '')} {profile.get('lastName', '')}".strip(),
+            "golfId": profile.get("golfId"),
+            "homeClub": profile.get("homeClubName"),
+            "hcp": profile.get("hcp"),
+            "lowestHcp": profile.get("lowestHcp"),
+        }
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
     return data
 
 

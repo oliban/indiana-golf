@@ -79,3 +79,19 @@ def test_serves_frontend(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
+
+
+def test_mingolf_shape_drift_502(client, monkeypatch):
+    monkeypatch.setattr(
+        FakeClient, "fetch_all_played_rounds",
+        lambda self, **kwargs: [{"unexpected": "shape"}])
+    r = client.post("/api/rounds", json={"golfId": "x", "password": "y"})
+    assert r.status_code == 502
+    assert r.json()["detail"] == "MinGolf svarar inte just nu"
+
+
+def test_validation_error_hides_password(client):
+    r = client.post("/api/rounds", json={"golfid": "x", "password": "hunter2"})
+    assert r.status_code == 422
+    assert "hunter2" not in r.text
+    assert r.json()["detail"] == "Ogiltig förfrågan"

@@ -64,7 +64,7 @@ function renderPanel(data) {
   const s = data.stats;
   document.getElementById("player-name").textContent = data.profile.name;
   const years = Object.entries(s.roundsPerYear)
-    .map(([y, n]) => `<tr><td>${y}</td><td>${n}</td></tr>`).join("");
+    .map(([y, n]) => `<tr><td>${esc(y)}</td><td>${n}</td></tr>`).join("");
   document.getElementById("stats").innerHTML = `
     <p class="big">${s.uniqueCourses} av ~${s.swedenCourseCount} banor i Sverige</p>
     <p>${s.totalRounds} ronder sedan ${s.historyStartYear ?? "–"} ·
