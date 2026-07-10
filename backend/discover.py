@@ -15,6 +15,16 @@ import re
 
 from backend.mingolf import BASE, InvalidCredentials, MinGolfClient, MinGolfError
 
+# Seen in DevTools: the HCP page fetches `scores?offset=0` (41 kB) — paginated.
+# Probe the plausible bases for it before falling back to bundle mining.
+SCORE_CANDIDATES = [
+    "/hcp/api/scores?offset=0",
+    "/hcp/api/Scores?offset=0",
+    "/hcp/api/Persons/scores?offset=0",
+    "/hcp/api/persons/scores?offset=0",
+    "/start/api/scores?offset=0",
+]
+
 # SPA entry points worth mining for API routes.
 APP_PAGES = ["/hcp/", "/start/", "/minagolfronder/", "/"]
 
@@ -84,6 +94,34 @@ def main():
     person_id = profile.get("personId")
     print(f"Inloggad. personId={person_id}\n")
 
+    print("Provar 'scores'-endpointen som HCP-sidan anropar:\n")
+    for path in SCORE_CANDIDATES:
+        status, body = probe(client, path)
+        print(f"  {status:<60} {path}")
+        if status.startswith("200") and body:
+            with open("hcp_sample.json", "w") as fh:
+                json.dump(body, fh, ensure_ascii=False, indent=1)
+            print(f"\nTRÄFF: {path}")
+            print("Sparade hcp_sample.json — kör klart och dela strukturen.")
+            return
+
+    print("\nIngen direkt träff — visar hur bundlen bygger 'scores'-anropet.\n")
+    for page in APP_PAGES:
+        for bundle in bundles_for(client, page):
+            r = client.session.get(bundle, timeout=30)
+            if not r.ok:
+                continue
+            text = r.text
+            name = bundle.rsplit("/", 1)[-1]
+            for m in re.finditer(r"scores", text, re.I):
+                s = max(0, m.start() - 140)
+                print(f"--- {name} @ {m.start()}\n{text[s:m.end() + 140]}\n")
+            for m in re.finditer(r"""baseURL|baseUrl|apiBase|["'`]https://[a-z0-9.\-]*golf[^"'`]*""",
+                                 text):
+                s = max(0, m.start() - 60)
+                print(f"~~~ {name} base: {text[s:m.end() + 90]}\n")
+
+    print("\nOm inget syns ovan: klistra in URL:en från DevTools.")
     found = set()
     for page in APP_PAGES:
         for bundle in bundles_for(client, page):
