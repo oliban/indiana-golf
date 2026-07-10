@@ -23,11 +23,42 @@ async function fetchRounds(golfId, password) {
   return res.json();
 }
 
+// "+3" / "−1" / "par" — brutto measured against the course's par.
+function toParText(r) {
+  if (r.toPar == null) return null;
+  if (r.toPar === 0) return "par";
+  return r.toPar > 0 ? `+${r.toPar}` : `−${Math.abs(r.toPar)}`;
+}
+
+// HCP only moves on registered rounds; down is the good direction.
+function hcpText(r) {
+  if (r.hcpAfter == null) return null;
+  const after = String(r.hcpAfter).replace(".", ",");
+  if (r.hcpDelta == null) return `HCP ${after}`;
+  if (r.hcpDelta === 0) return `HCP ${after} (oförändrad)`;
+  const size = String(Math.abs(r.hcpDelta)).replace(".", ",");
+  return r.hcpDelta < 0
+    ? `HCP ${after} (↓ ${size} — sänkt!)`
+    : `HCP ${after} (↑ ${size})`;
+}
+
+function scoreBits(r) {
+  const bits = [];
+  if (r.points != null) bits.push(`${r.points} poäng`);
+  if (r.brutto != null) {
+    const tp = toParText(r);
+    bits.push(tp ? `${r.brutto} slag (${tp})` : `${r.brutto} slag`);
+  }
+  if (r.holes && r.holes !== 18) bits.push(`${r.holes} hål`);
+  return bits;
+}
+
 function roundLine(r) {
-  const bits = [esc(r.date)];
-  if (r.points != null) bits.push(`${esc(String(r.points))} p`);
-  if (r.hcpResult) bits.push(`HCP-resultat ${esc(r.hcpResult)}`);
+  const bits = [esc(r.date), ...scoreBits(r).map(esc)];
+  const hcp = hcpText(r);
+  if (hcp) bits.push(esc(hcp));
   let line = bits.join(" · ");
+  if (r.isBest) line += ' <strong>★ bäst här</strong>';
   if (r.partners.length) {
     line += `<br><small>med ${r.partners.map((p) => esc(p.name)).join(", ")}</small>`;
   }
@@ -51,6 +82,7 @@ function renderMap(data) {
   MAP = map;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
+    keepBuffer: 6,  // hold tiles the journey camera is about to sweep back over
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
@@ -76,7 +108,7 @@ function journeyWaypoints(data) {
       if (!r.date) continue;
       visits.push({
         when: r.time || r.date, date: r.date, coords: c.coords,
-        name: c.courseName, club: c.clubName, points: r.points,
+        name: c.courseName, club: c.clubName, round: r,
         partners: r.partners.map((p) => p.name),
       });
     }
@@ -87,7 +119,8 @@ function journeyWaypoints(data) {
     const prev = stops[stops.length - 1];
     if (prev && prev.coords[0] === v.coords[0] && prev.coords[1] === v.coords[1]) {
       prev.visits += 1;
-      prev.date = v.date;  // show the latest date of the streak
+      prev.date = v.date;   // the streak's latest round is the one shown
+      prev.round = v.round;
       for (const name of v.partners) {
         if (!prev.partners.includes(name)) prev.partners.push(name);
       }
@@ -131,19 +164,86 @@ function aerialUrl(lat, lon) {
     "&size=720,450&format=jpg&f=image";
 }
 
+// Everything a stop needs — its aerial photo and the map tiles under it — is
+// fetched before the journey starts, so the camera never lands on a blank
+// frame. Each resolves (never rejects) once loaded or failed.
+const PRELOADED = new Map();
+
+function preloadImage(url) {
+  if (PRELOADED.has(url)) return PRELOADED.get(url);
+  const p = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(url);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  PRELOADED.set(url, p);
+  return p;
+}
+
+function tileCoords(lat, lon, z) {
+  const n = 2 ** z;
+  const latR = (lat * Math.PI) / 180;
+  return {
+    x: Math.floor(((lon + 180) / 360) * n),
+    y: Math.floor(
+      ((1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2) * n),
+    n,
+  };
+}
+
+// The 5×5 tile block the camera will sit on at each stop, plus one zoom level
+// out for the pull-back through the leg.
+function stopTileUrls(stop) {
+  const urls = [];
+  for (const z of [STOP_ZOOM, STOP_ZOOM - 1]) {
+    const { x, y, n } = tileCoords(stop.coords[0], stop.coords[1], z);
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dy = -2; dy <= 2; dy++) {
+        const tx = ((x + dx) % n + n) % n;
+        const ty = y + dy;
+        if (ty < 0 || ty >= n) continue;
+        urls.push(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`);
+      }
+    }
+  }
+  return urls;
+}
+
+function preloadJourney(stops) {
+  const urls = stops.flatMap((s) => [
+    aerialUrl(s.coords[0], s.coords[1]),
+    ...stopTileUrls(s),
+  ]);
+  return Promise.all(urls.map(preloadImage));
+}
+
 function showJourneyCard(stop) {
   const card = document.getElementById("journey-card");
+  const r = stop.round;
   card.hidden = true;  // retrigger the entry animation
   document.getElementById("journey-img").src = aerialUrl(stop.coords[0], stop.coords[1]);
-  document.getElementById("journey-card-date").textContent = stop.date;
+  document.getElementById("journey-card-date").textContent =
+    stop.visits > 1 ? `${stop.date} · ${stop.visits} ronder här` : stop.date;
   document.getElementById("journey-card-name").textContent = stop.club;
-  const bits = [stop.name];
-  if (stop.visits > 1) bits.push(`${stop.visits} ronder`);
-  if (stop.points != null) bits.push(`${stop.points} p`);
-  document.getElementById("journey-card-sub").textContent = bits.join(" · ");
+  document.getElementById("journey-card-sub").textContent = stop.name;
+
+  const score = document.getElementById("journey-card-score");
+  const bits = scoreBits(r);
+  score.textContent = bits.length ? bits.join(" · ") : "Inget resultat registrerat";
+  score.classList.toggle("best", !!r.isBest);
+  if (r.isBest && bits.length) score.textContent += "  ★ bäst här";
+
+  const hcp = document.getElementById("journey-card-hcp");
+  const hcpLine = hcpText(r);
+  hcp.hidden = !hcpLine;
+  hcp.textContent = hcpLine || "";
+  hcp.classList.toggle("lowered", r.hcpDelta != null && r.hcpDelta < 0);
+
   const partners = document.getElementById("journey-card-partners");
+  // Min Golf stores only your own score, so a winner can't be worked out.
   partners.textContent = stop.partners.length
-    ? `Spelade med ${stop.partners.join(", ")}`
+    ? `Spelade med ${stop.partners.join(", ")} — Min Golf sparar bara ditt resultat`
     : "Spelade ensam";
   void card.offsetWidth;
   card.hidden = false;
@@ -160,11 +260,15 @@ function hideJourneyCard() {
 const STOP_MS = 5000;
 const STOP_ZOOM = 12;
 
-function playJourney() {
+async function playJourney() {
   const stops = journeyWaypoints(DATA);
   if (stops.length < 2 || !MAP) return;
   const btn = document.getElementById("journey");
   btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = "Laddar kartan…";
+  await preloadJourney(stops);
+  btn.textContent = label;
   if (JOURNEY_LAYER) JOURNEY_LAYER.remove();
   JOURNEY_LAYER = L.layerGroup().addTo(MAP);
 

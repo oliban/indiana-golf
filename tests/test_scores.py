@@ -91,3 +91,54 @@ def test_merge_handles_empty_inputs():
     assert merge_rounds([], []) == []
     assert len(merge_rounds([], [SCORE])) == 1
     assert len(merge_rounds([_booking()], [])) == 1
+
+
+def test_score_carries_brutto_par_and_holes():
+    info = score_to_round(dict(SCORE, brutto=69, par=54))["bookingInfo"]
+    assert info["brutto"] == 69 and info["par"] == 54 and info["holesPlayed"] == 9
+
+
+def test_merge_fills_scoring_detail_into_matching_booking():
+    merged = merge_rounds([_booking()], [dict(SCORE, brutto=69, par=54)])
+    info = merged[0]["bookingInfo"]
+    assert info["brutto"] == 69 and info["par"] == 54 and info["holesPlayed"] == 9
+
+
+def test_two_rounds_same_course_same_day_are_kept_separate():
+    # Real data: two WoG rounds on 2026-07-09, at 12:00 and 15:00.
+    noon = dict(SCORE, id="s-noon", date="2026-07-09T12:00:00+00:00", points=20)
+    merged = merge_rounds([], [SCORE, noon])
+    assert len(merged) == 2
+
+
+def test_booking_and_score_for_the_same_round_still_merge():
+    # Same tee time, expressed with different timezone spellings.
+    b = _booking(slot="2026-07-09T15:00:00Z")
+    merged = merge_rounds([b], [SCORE])
+    assert len(merged) == 1
+    assert merged[0]["bookingInfo"]["points"] == 36
+
+
+def test_near_identical_tee_times_within_the_hour_merge():
+    b = _booking(slot="2026-07-09T15:10:00Z")  # booking slot vs recorded tee time
+    assert len(merge_rounds([b], [SCORE])) == 1
+
+
+def test_back_to_back_nine_hole_rounds_90_minutes_apart_stay_separate():
+    later = dict(SCORE, id="s-late", date="2026-07-09T16:30:00+00:00", points=18)
+    assert len(merge_rounds([], [SCORE, later])) == 2
+
+
+def test_one_score_claims_only_one_booking():
+    b1 = _booking(slot="2026-07-09T15:00:00Z")
+    b2 = _booking(slot="2026-07-09T15:20:00Z")
+    merged = merge_rounds([b1, b2], [SCORE])
+    assert len(merged) == 2  # both bookings survive; only one gains the score
+    enriched = [r for r in merged if r["bookingInfo"]["points"] == 36]
+    assert len(enriched) == 1
+
+
+def test_unparseable_score_time_is_appended_not_dropped():
+    bad = dict(SCORE, id="bad", date="ovidkommande", teeTime="")
+    merged = merge_rounds([_booking()], [bad])
+    assert len(merged) == 2

@@ -207,9 +207,22 @@ body {
   font-size: .8rem;
   color: var(--ink-faded);
 }
+#journey-card .score {
+  margin: .45rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+#journey-card .score.best { color: var(--red); }
+#journey-card .hcp {
+  margin: .15rem 0 0;
+  font-family: "American Typewriter", "Courier New", monospace;
+  font-size: .8rem;
+  color: var(--ink-faded);
+}
+#journey-card .hcp.lowered { color: var(--olive); font-weight: 600; }
 #journey-card .partners {
   margin: .4rem 0 0;
-  font-size: .9rem;
+  font-size: .85rem;
   font-style: italic;
 }
 #journey-card .credit {

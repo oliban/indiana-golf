@@ -112,3 +112,68 @@ def test_rounds_carry_full_timestamp_for_ordering():
     taby = next(c for c in data["courses"] if c["courseName"] == "Täby")
     assert ullna["rounds"][0]["time"] == "2025-06-01T06:00:00Z"
     assert taby["rounds"][0]["time"] == "2025-06-01T14:30:00Z"
+
+
+def _score_round(slot, points, brutto=None, par=54, holes=9, hcp_result=None):
+    r = _round(slot_time=slot, points=points, hcp_result=hcp_result)
+    r["bookingInfo"]["brutto"] = brutto
+    r["bookingInfo"]["par"] = par
+    r["bookingInfo"]["holesPlayed"] = holes
+    return r
+
+
+def test_round_carries_score_detail():
+    data = aggregate([_score_round("2025-06-01T06:00:00Z", 36, brutto=69,
+                                   par=54, holes=9, hcp_result="34,9")], PROFILE)
+    rd = data["courses"][0]["rounds"][0]
+    assert rd["points"] == 36
+    assert rd["brutto"] == 69
+    assert rd["par"] == 54
+    assert rd["toPar"] == 15
+    assert rd["holes"] == 9
+    assert rd["hcpAfter"] == 34.9
+
+
+def test_to_par_is_none_without_brutto_or_par():
+    data = aggregate([_score_round("2025-06-01T06:00:00Z", 36, brutto=None)], PROFILE)
+    assert data["courses"][0]["rounds"][0]["toPar"] is None
+
+
+def test_hcp_delta_compares_with_the_previous_round_chronologically():
+    rounds = [
+        _score_round("2025-05-01T06:00:00Z", 30, hcp_result="35,3"),
+        _score_round("2025-06-01T06:00:00Z", 36, hcp_result="34,9"),
+        _score_round("2025-07-01T06:00:00Z", 20, hcp_result="35,1"),
+    ]
+    data = aggregate(rounds, PROFILE)
+    by_date = {r["date"]: r for r in data["courses"][0]["rounds"]}
+    assert by_date["2025-05-01"]["hcpDelta"] is None      # nothing to compare
+    assert by_date["2025-06-01"]["hcpDelta"] == -0.4      # lowered
+    assert round(by_date["2025-07-01"]["hcpDelta"], 1) == 0.2  # raised
+
+
+def test_hcp_delta_none_when_hcp_unparseable():
+    data = aggregate([_score_round("2025-06-01T06:00:00Z", 36, hcp_result="—")], PROFILE)
+    rd = data["courses"][0]["rounds"][0]
+    assert rd["hcpAfter"] is None and rd["hcpDelta"] is None
+
+
+def test_best_round_at_each_course_is_flagged():
+    rounds = [
+        _score_round("2025-05-01T06:00:00Z", 30),
+        _score_round("2025-06-01T06:00:00Z", 36),
+    ]
+    other = _score_round("2025-06-02T06:00:00Z", 12)
+    other["clubId"], other["courseId"] = "2", "c2"
+    other["clubName"], other["courseName"] = "Täby GK", "Täby"
+    data = aggregate(rounds + [other], PROFILE)
+    ullna = next(c for c in data["courses"] if c["courseName"] == "Ullna")
+    best = {r["date"]: r["isBest"] for r in ullna["rounds"]}
+    assert best == {"2025-06-01": True, "2025-05-01": False}
+    taby = next(c for c in data["courses"] if c["courseName"] == "Täby")
+    assert taby["rounds"][0]["isBest"] is True  # sole round counts as best
+
+
+def test_rounds_without_points_are_never_best():
+    data = aggregate([_score_round("2025-06-01T06:00:00Z", None)], PROFILE)
+    assert data["courses"][0]["rounds"][0]["isBest"] is False
