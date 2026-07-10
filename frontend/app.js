@@ -44,7 +44,10 @@ function popupHtml(c) {
 }
 
 function renderMap(data) {
-  const map = L.map("map").setView([62.4, 16.3], 5);
+  // zoomSnap:0 lets the journey camera hold fractional zoom levels; the wide
+  // renderer padding keeps the drawn line from being clipped while it moves.
+  const map = L.map("map", { zoomSnap: 0, renderer: L.svg({ padding: 1 }) })
+    .setView([62.4, 16.3], 5);
   MAP = map;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
@@ -193,34 +196,30 @@ function playJourney() {
 
   const segMs = Math.max(900, Math.min(2400, 16000 / (stops.length - 1)));
 
-  const once = (fn) => { let called = false;
-    return () => { if (!called) { called = true; fn(); } }; };
-
-  // Pull back far enough to hold both ends of the leg in frame.
-  function framing(a, b, done) {
-    const go = once(done);
-    MAP.flyToBounds(L.latLngBounds([a, b]).pad(0.35), { duration: 1.1 });
-    MAP.once("moveend", go);
-    setTimeout(go, 1500);  // guard: moveend never fires for a no-op move
-  }
-
+  // The camera is driven frame by frame rather than with flyTo: Leaflet's own
+  // zoom animation transforms the overlay, so a line redrawn mid-flight lands
+  // in a pixel space that isn't on screen yet and blinks out. Stepping the
+  // view ourselves (animate:false) keeps line and camera in the same frame.
   function drawSegment(i, done) {
     const a = stops[i].coords;
     const b = stops[i + 1].coords;
+    // How far back we must pull to hold both ends of this leg in view.
+    const wide = Math.min(
+      STOP_ZOOM, MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.35)));
     let t0 = null;
-    let descended = false;
     function frame(ts) {
       if (t0 === null) t0 = ts;
       const f = Math.min(1, (ts - t0) / segMs);
       const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-      line.setLatLngs([...path, [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]]);
-      if (!descended && f > 0.6) {
-        descended = true;  // descend onto the target as the line closes in
-        MAP.flyTo(b, STOP_ZOOM, { duration: (segMs * 0.4) / 1000 });
-      }
+      const tip = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+      // Pull out through the middle of the leg, descend again on approach.
+      MAP.setView(tip, STOP_ZOOM + (wide - STOP_ZOOM) * Math.sin(Math.PI * f),
+                  { animate: false });
+      line.setLatLngs([...path, tip]);
       if (f < 1) return requestAnimationFrame(frame);
       path.push(b);
       line.setLatLngs(path);
+      MAP.setView(b, STOP_ZOOM, { animate: false });
       done();
     }
     requestAnimationFrame(frame);
@@ -235,15 +234,11 @@ function playJourney() {
 
   function leg(i) {
     if (i >= stops.length - 1) return finish();
-    framing(stops[i].coords, stops[i + 1].coords, () => {
-      drawSegment(i, () => arrive(i + 1, () => leg(i + 1)));
-    });
+    drawSegment(i, () => arrive(i + 1, () => leg(i + 1)));
   }
 
-  const start = once(() => arrive(0, () => leg(0)));
-  MAP.flyTo(stops[0].coords, STOP_ZOOM, { duration: 1.2 });
-  MAP.once("moveend", start);
-  setTimeout(start, 1600);
+  MAP.setView(stops[0].coords, STOP_ZOOM, { animate: false });
+  arrive(0, () => leg(0));
 }
 
 function renderPanel(data) {

@@ -21,6 +21,8 @@ PROFILE = {"personId": "p-1", "firstName": "Fredrik", "lastName": "Säfsten",
 
 class FakeClient:
     fail = None
+    scores = []
+    scores_fail = None
 
     def login(self, golf_id, password):
         if self.fail:
@@ -34,10 +36,17 @@ class FakeClient:
                        courseId="c9", courseName="Okänd")
         return [ROUND, unknown]
 
+    def fetch_all_scores(self, **kwargs):
+        if self.scores_fail:
+            raise self.scores_fail
+        return list(self.scores)
+
 
 @pytest.fixture
 def client(monkeypatch):
     FakeClient.fail = None
+    FakeClient.scores = []
+    FakeClient.scores_fail = None
     monkeypatch.setattr(appmod, "client_factory", FakeClient)
     return TestClient(appmod.app)
 
@@ -95,3 +104,30 @@ def test_validation_error_hides_password(client):
     assert r.status_code == 422
     assert "hunter2" not in r.text
     assert r.json()["detail"] == "Ogiltig förfrågan"
+
+
+SCORE = {
+    "id": "s1", "date": "2020-08-01T09:00:00+00:00",
+    "clubName": "World of Golf City Club", "clubId": "wog",
+    "courseName": "WoG Mini Course", "courseId": "wog-c1",
+    "type": "Regular", "points": 36, "newHcp": "34,9",
+    "numberOfHolesPlayed": 9, "markerName": "Joel Sörensson", "markerId": "m1",
+}
+
+
+def test_hand_registered_scores_appear_on_the_map(client):
+    FakeClient.scores = [SCORE]
+    r = client.post("/api/rounds", json={"golfId": "x", "password": "y"})
+    assert r.status_code == 200
+    data = r.json()
+    wog = next(c for c in data["courses"] if c["courseName"] == "WoG Mini Course")
+    assert wog["rounds"][0]["points"] == 36
+    assert wog["rounds"][0]["partners"] == [{"name": "Joel Sörensson", "hcp": None}]
+    assert data["stats"]["totalRounds"] == 3
+
+
+def test_scores_endpoint_failure_degrades_gracefully(client):
+    FakeClient.scores_fail = MinGolfError("scores gone")
+    r = client.post("/api/rounds", json={"golfId": "x", "password": "y"})
+    assert r.status_code == 200
+    assert r.json()["stats"]["totalRounds"] == 2

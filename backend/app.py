@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from backend.aggregate import aggregate
 from backend.courses import CourseIndex
 from backend.mingolf import InvalidCredentials, MinGolfClient, MinGolfError
+from backend.scores import merge_rounds
 
 _HERE = Path(__file__).parent
 # Technical failure details go to the server log per spec — never credentials.
@@ -45,8 +46,16 @@ def rounds(req: RoundsRequest):
         log.warning("MinGolf fetch failed: %s", e)
         raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
 
+    # Hand-registered rounds live only in the HCP scoring record. Losing them
+    # should degrade the map, not break it — the calendar rounds still stand.
     try:
-        data = aggregate(played, profile)
+        scores = client.fetch_all_scores()
+    except MinGolfError as e:
+        log.warning("HCP scores unavailable, continuing with bookings only: %s", e)
+        scores = []
+
+    try:
+        data = aggregate(merge_rounds(played, scores), profile)
         unplaced = set()
         for c in data["courses"]:
             coords = course_index.find(c["clubName"])

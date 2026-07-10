@@ -13,6 +13,8 @@ LOGIN_URL = f"{BASE}/login/api/Users/Login"
 PROFILE_URL = f"{BASE}/login/api/profile"
 # "GolfCalender" misspelling matches the actual API path.
 CALENDAR_URL = f"{BASE}/start/api/Persons/GolfCalender"
+# HCP scoring record: holds hand-registered rounds the calendar never sees.
+SCORES_URL = f"{BASE}/hcp/api/Persons/scores"
 
 # MinGolf rejects Python's default User-Agent with 403.
 USER_AGENT = (
@@ -70,6 +72,19 @@ class MinGolfClient:
                 raise MinGolfError("deadline exceeded fetching history")
             rounds.extend(self.fetch_played_rounds_year(year))
         return rounds
+
+    def fetch_all_scores(self, max_pages=50):
+        """Every HCP score record, following the endpoint's offset pagination."""
+        scores = []
+        for _ in range(max_pages):
+            data = self._get(SCORES_URL, params={"offset": len(scores)})
+            page = data.get("scores") or []
+            if not page:
+                break
+            scores.extend(page)
+            if len(scores) >= (data.get("totalCount") or 0):
+                break
+        return scores
 
     def _get(self, url, params=None):
         try:

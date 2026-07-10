@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 import responses
 
-from backend.mingolf import (CALENDAR_URL, LOGIN_URL, PROFILE_URL,
+from backend.mingolf import (CALENDAR_URL, LOGIN_URL, PROFILE_URL, SCORES_URL,
                              InvalidCredentials, MinGolfClient, MinGolfError)
 
 
@@ -87,3 +87,31 @@ def test_deadline_exceeded_raises():
     _mock_year(2026, [])
     with pytest.raises(MinGolfError):
         MinGolfClient().fetch_all_played_rounds(today=date(2026, 7, 10), deadline_s=-1)
+
+
+@responses.activate
+def test_fetch_all_scores_paginates_until_total_count():
+    responses.get(
+        SCORES_URL, json={"scores": [{"id": "a"}, {"id": "b"}], "totalCount": 3},
+        match=[responses.matchers.query_param_matcher({"offset": "0"})])
+    responses.get(
+        SCORES_URL, json={"scores": [{"id": "c"}], "totalCount": 3},
+        match=[responses.matchers.query_param_matcher({"offset": "2"})])
+    got = MinGolfClient().fetch_all_scores()
+    assert [s["id"] for s in got] == ["a", "b", "c"]
+
+
+@responses.activate
+def test_fetch_all_scores_stops_on_empty_page():
+    responses.get(
+        SCORES_URL, json={"scores": [], "totalCount": 99},
+        match=[responses.matchers.query_param_matcher({"offset": "0"})])
+    assert MinGolfClient().fetch_all_scores() == []
+
+
+@responses.activate
+def test_fetch_all_scores_missing_scores_key_is_empty():
+    responses.get(
+        SCORES_URL, json={"totalCount": 0},
+        match=[responses.matchers.query_param_matcher({"offset": "0"})])
+    assert MinGolfClient().fetch_all_scores() == []
