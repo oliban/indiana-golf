@@ -22,9 +22,9 @@ async function fetchRounds(golfId, password) {
 }
 
 function roundLine(r) {
-  const bits = [r.date];
-  if (r.points != null) bits.push(`${r.points} p`);
-  if (r.hcpResult) bits.push(`HCP-resultat ${r.hcpResult}`);
+  const bits = [esc(r.date)];
+  if (r.points != null) bits.push(`${esc(String(r.points))} p`);
+  if (r.hcpResult) bits.push(`HCP-resultat ${esc(r.hcpResult)}`);
   let line = bits.join(" · ");
   if (r.partners.length) {
     line += `<br><small>med ${r.partners.map((p) => esc(p.name)).join(", ")}</small>`;
