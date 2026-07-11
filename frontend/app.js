@@ -18,7 +18,9 @@ async function fetchRounds(golfId, password) {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || "Något gick fel");
+    const err = new Error(body.detail || "Något gick fel");
+    err.status = res.status;  // 401 tells the boot flow to drop saved creds
+    throw err;
   }
   return res.json();
 }
@@ -299,6 +301,7 @@ function showJourneyCard(stop) {
     all.innerHTML = `<summary>Alla ${rounds.length} ronder här</summary>` +
       roundsListHtml(rounds);
   }
+  renderCardPhotos(stop);
   void card.offsetWidth;
   card.hidden = false;
 }
@@ -569,23 +572,500 @@ function renderPanel(data) {
   });
 }
 
-document.getElementById("login-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("login-btn");
-  const status = document.getElementById("login-status");
-  btn.disabled = true;
-  status.textContent = "Hämtar dina ronder… detta kan ta upp till en minut.";
-  try {
-    DATA = await fetchRounds(
-      document.getElementById("golfid").value.trim(),
-      document.getElementById("password").value);
-    document.getElementById("password").value = "";
-    document.getElementById("login-view").hidden = true;
-    document.getElementById("map-view").hidden = false;
-    renderMap(DATA);
-    renderPanel(DATA);
-  } catch (err) {
-    status.textContent = err.message;
-    btn.disabled = false;
+// =========================================================================
+// Landing hub: connect Golf-ID (remembered), import photos, begin the journey
+// =========================================================================
+
+const CREDS_KEY = "indianagolf.creds";
+
+// All rounds flattened for photo matching: key, calendar date, tee time,
+// course coordinates. Rebuilt whenever DATA changes.
+let ROUNDS = [];
+
+function roundKey(club, r) {
+  return `${club}|${r.time || r.date}`;
+}
+
+function buildRounds() {
+  ROUNDS = [];
+  for (const c of DATA.courses) {
+    for (const r of c.rounds) {
+      if (!r.date) continue;
+      ROUNDS.push({ key: roundKey(c.clubName, r), date: r.date,
+                    when: r.time || r.date, coords: c.coords });
+    }
   }
-});
+}
+
+function fmtHcp(v) {
+  return String(v).replace(".", ",");
+}
+
+// The connected card's promised "last 5 rounds in a sentence or two".
+function lastFiveSummary(data) {
+  const rounds = [];
+  for (const c of data.courses) {
+    for (const r of c.rounds) {
+      if (r.date) rounds.push({ ...r, club: c.clubName });
+    }
+  }
+  rounds.sort((a, b) => (b.time || b.date).localeCompare(a.time || a.date));
+  const five = rounds.slice(0, 5);
+  if (!five.length) return "Inga spelade ronder hittades ännu.";
+
+  const parts = [];
+  // Unique clubs oldest-first, so the sentence travels the same direction
+  // as the journey does.
+  const clubs = [...new Set(five.slice().reverse().map((r) => r.club))];
+  const listed = clubs.length < 3 ? clubs.join(" och ")
+    : `${clubs.slice(0, -1).join(", ")} och ${clubs[clubs.length - 1]}`;
+  if (five.length === 1) {
+    parts.push(`Din senaste rond spelade du på ${five[0].club} den ${five[0].date}.`);
+  } else if (clubs.length === 1) {
+    parts.push(`Dina senaste ${five.length} ronder spelade du alla på ${clubs[0]}.`);
+  } else if (clubs[0] !== clubs[clubs.length - 1]) {
+    parts.push(`Dina senaste ${five.length} ronder tog dig över ${clubs.length} banor, ` +
+      `från ${clubs[0]} till ${clubs[clubs.length - 1]}.`);
+  } else {
+    parts.push(`Dina senaste ${five.length} ronder spelade du på ${listed}.`);
+  }
+  const scored = five.filter((r) => r.brutto != null);
+  const pointed = five.filter((r) => r.points != null);
+  if (scored.length) {
+    const best = scored.reduce((a, b) => ((b.toPar ?? 99) < (a.toPar ?? 99) ? b : a));
+    const tp = toParText(best);
+    parts.push(`Bäst gick det på ${best.club} den ${best.date} — ` +
+      `${best.brutto} slag${tp ? ` (${tp})` : ""}.`);
+  } else if (pointed.length) {
+    const best = pointed.reduce((a, b) => (b.points > a.points ? b : a));
+    parts.push(`Bäst gick det på ${best.club} den ${best.date} — ${best.points} poäng.`);
+  }
+  const hcps = five.filter((r) => r.hcpAfter != null);
+  if (hcps.length >= 2 && hcps[0].hcpAfter !== hcps[hcps.length - 1].hcpAfter) {
+    const now = hcps[0].hcpAfter;
+    const then = hcps[hcps.length - 1].hcpAfter;
+    const down = parseFloat(now) < parseFloat(then);
+    parts.push(`Ditt HCP gick ${down ? "ner" : "upp"} från ${fmtHcp(then)} ` +
+      `till ${fmtHcp(now)}${down ? " — bra jobbat!" : "."}`);
+  } else if (hcps.length) {
+    parts.push(`HCP just nu: ${fmtHcp(hcps[0].hcpAfter)}.`);
+  }
+  return parts.join(" ");
+}
+
+// --- Photo store: IndexedDB, keyed by round --------------------------------
+
+let IDB = null;
+
+function idb() {
+  if (IDB) return IDB;
+  // Ask the browser not to evict the photos under storage pressure —
+  // best-effort, silently ignored where unsupported or denied.
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+  IDB = new Promise((resolve, reject) => {
+    const req = indexedDB.open("indianagolf", 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true })
+        .createIndex("round", "roundKey");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return IDB;
+}
+
+async function savePhoto(record, overwrite) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos")[overwrite ? "put" : "add"](record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// How many photos are stashed, across how many rounds — counted via the key
+// cursor so the blobs never leave disk.
+async function photoStats() {
+  const db = await idb();
+  return new Promise((resolve) => {
+    let photos = 0;
+    const rounds = new Set();
+    const req = db.transaction("photos").objectStore("photos")
+      .index("round").openKeyCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return resolve({ photos, rounds: rounds.size });
+      photos++;
+      rounds.add(c.key);
+      c.continue();
+    };
+    req.onerror = () => resolve({ photos: 0, rounds: 0 });
+  });
+}
+
+async function refreshPhotoCount() {
+  const { photos, rounds } = await photoStats();
+  const el = document.getElementById("photo-count");
+  el.hidden = !photos;
+  if (photos) {
+    el.textContent = `🖼 ${photos} ${photos === 1 ? "foto" : "foton"} fästa på ` +
+      `${rounds} ${rounds === 1 ? "rond" : "ronder"} hittills.`;
+  }
+}
+
+async function deletePhoto(id) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function photosForRounds(keys) {
+  const db = await idb();
+  const out = [];
+  await Promise.all(keys.map((k) => new Promise((resolve) => {
+    const req = db.transaction("photos").objectStore("photos").index("round").getAll(k);
+    req.onsuccess = () => { out.push(...req.result); resolve(); };
+    req.onerror = () => resolve();
+  })));
+  out.sort((a, b) => (a.takenAt || "").localeCompare(b.takenAt || ""));
+  return out;
+}
+
+function isHeic(blob, name) {
+  const t = (blob.type || "").toLowerCase();
+  return t.includes("heic") || t.includes("heif") ||
+    /\.hei[cf]$/i.test(name || blob.name || "");
+}
+
+// heic2any is 1.3 MB of wasm decoder — fetched only the first time a HEIC
+// file actually turns up.
+let HEIC_LOADER = null;
+
+function loadHeic2any() {
+  if (!HEIC_LOADER) {
+    HEIC_LOADER = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "/vendor/heic2any.js";
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("HEIC-stödet kunde inte laddas"));
+      document.head.append(s);
+    });
+  }
+  return HEIC_LOADER;
+}
+
+async function decodeHeic(blob) {
+  await loadHeic2any();
+  const out = await heic2any({ blob, toType: "image/jpeg", quality: 0.9 });
+  return Array.isArray(out) ? out[0] : out;  // multi-image HEIC: first frame
+}
+
+// The wasm decoder ships an older libheif that chokes on newer iPhone files;
+// the backend converts those with a current one. In-memory pass-through only.
+async function decodeHeicServer(blob) {
+  const res = await fetch("/api/convert-heic", { method: "POST", body: blob });
+  if (!res.ok) throw new Error("serverkonvertering misslyckades");
+  return res.blob();
+}
+
+// Full-size camera files would bloat IndexedDB; ≤1600px JPEG is plenty for
+// the card and lightbox. HEIC is converted first — most browsers can't
+// decode it natively. Undecodable files are stored as-is rather than lost.
+async function shrinkToJpeg(file, name) {
+  let src = file;
+  if (isHeic(file, name)) {
+    try {
+      src = await decodeHeic(file);
+    } catch {
+      try {
+        src = await decodeHeicServer(file);
+      } catch { /* fall through — the bitmap path may still manage (Safari) */ }
+    }
+  }
+  try {
+    const bmp = await createImageBitmap(src, { imageOrientation: "from-image" });
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+    return blob || src;
+  } catch {
+    return src;
+  }
+}
+
+// Photos imported before HEIC support landed sit in IndexedDB as raw HEIC.
+// Convert on first display and write the JPEG back, so it heals once.
+async function displayableBlob(rec) {
+  if (!isHeic(rec.blob, rec.name)) return rec.blob;
+  const fixed = await shrinkToJpeg(rec.blob, rec.name);
+  if (fixed !== rec.blob && !isHeic(fixed, "")) {
+    rec.blob = fixed;
+    await savePhoto(rec, true).catch(() => {});
+  }
+  return fixed;
+}
+
+// --- EXIF matching ----------------------------------------------------------
+
+function localDay(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function distKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLon = (b[1] - a[1]) * rad;
+  const s = Math.sin(dLat / 2) ** 2 +
+    Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(s));
+}
+
+// A photo belongs to the round played the same calendar day. Several rounds
+// that day: GPS distance to the course decides; without GPS, nearest tee time.
+function matchRound(taken, gps) {
+  const day = localDay(taken);
+  const sameDay = ROUNDS.filter((r) => r.date === day);
+  if (!sameDay.length) return null;
+  if (sameDay.length === 1) return sameDay[0].key;
+  if (gps) {
+    const placed = sameDay.filter((r) => r.coords);
+    if (placed.length) {
+      return placed.reduce((a, b) =>
+        (distKm(gps, a.coords) <= distKm(gps, b.coords) ? a : b)).key;
+    }
+  }
+  return sameDay.reduce((a, b) =>
+    (Math.abs(Date.parse(a.when) - taken) <= Math.abs(Date.parse(b.when) - taken)
+      ? a : b)).key;
+}
+
+async function importPhotos(files) {
+  const status = document.getElementById("import-status");
+  if (!DATA) {
+    status.textContent = "Anslut ditt Golf-ID först, så vet jag vilka ronder som finns.";
+    return;
+  }
+  let matched = 0;
+  let unmatched = 0;
+  const roundsHit = new Set();
+  for (let i = 0; i < files.length; i++) {
+    status.textContent = `Läser foto ${i + 1} av ${files.length}…`;
+    const f = files[i];
+    let meta = null;
+    try { meta = await exifr.parse(f); } catch { /* no EXIF — fall through */ }
+    const taken = (meta && (meta.DateTimeOriginal || meta.CreateDate)) ||
+      new Date(f.lastModified);
+    const gps = meta && meta.latitude != null && meta.longitude != null
+      ? [meta.latitude, meta.longitude] : null;
+    const key = matchRound(taken, gps);
+    if (!key) { unmatched++; continue; }
+    await savePhoto({
+      roundKey: key, blob: await shrinkToJpeg(f, f.name), name: f.name,
+      takenAt: taken.toISOString(),
+    });
+    matched++;
+    roundsHit.add(key);
+  }
+  status.textContent =
+    `${matched} av ${files.length} foton fastnade på ${roundsHit.size} ` +
+    `${roundsHit.size === 1 ? "rond" : "ronder"}.` +
+    (unmatched ? ` ${unmatched} hade ingen rond samma datum och hoppades över.` : "");
+  refreshPhotoCount();
+  if (CURRENT_STOP) renderCardPhotos(CURRENT_STOP);
+}
+
+// --- Journey card photo strip -----------------------------------------------
+
+let CURRENT_STOP = null;
+let CARD_URLS = [];
+
+function photoThumb(src, alt) {
+  const img = document.createElement("img");
+  img.className = "thumb";
+  img.src = src;
+  img.alt = alt || "Foto från ronden";
+  img.addEventListener("click", () => {
+    if (J) clearTimeout(J.timer);  // reading a photo pauses the reel
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox").hidden = false;
+  });
+  return img;
+}
+
+async function renderCardPhotos(stop) {
+  CURRENT_STOP = stop;
+  const wrap = document.getElementById("journey-photos");
+  const keys = (stop.rounds || [stop.round]).map((r) => roundKey(stop.club, r));
+  const photos = await photosForRounds(keys);
+  const blobs = await Promise.all(photos.map(displayableBlob));
+  if (CURRENT_STOP !== stop) return;  // the reel moved on while we read
+  CARD_URLS.forEach((u) => URL.revokeObjectURL(u));
+  CARD_URLS = blobs.map((b) => URL.createObjectURL(b));
+  wrap.replaceChildren(...photos.map((p, i) => {
+    const cell = document.createElement("span");
+    cell.className = "thumb-wrap";
+    cell.append(photoThumb(CARD_URLS[i], p.name));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "thumb-del";
+    del.title = "Ta bort foto";
+    del.setAttribute("aria-label", "Ta bort foto");
+    del.textContent = "✕";
+    del.addEventListener("click", async () => {
+      if (J) clearTimeout(J.timer);
+      await deletePhoto(p.id);
+      refreshPhotoCount();
+      renderCardPhotos(stop);
+    });
+    cell.append(del);
+    return cell;
+  }));
+  wrap.hidden = !photos.length;
+}
+
+function wireCardPhotos() {
+  const input = document.getElementById("photo-input");
+  document.getElementById("journey-add-photos").addEventListener("click", () => {
+    if (J) clearTimeout(J.timer);  // don't let autoplay yank the card away
+    input.click();
+  });
+  input.addEventListener("change", async () => {
+    if (!CURRENT_STOP || !input.files.length) return;
+    const key = roundKey(CURRENT_STOP.club, CURRENT_STOP.round);
+    for (const f of [...input.files]) {
+      await savePhoto({
+        roundKey: key, blob: await shrinkToJpeg(f, f.name), name: f.name,
+        takenAt: new Date(f.lastModified).toISOString(),
+      });
+    }
+    input.value = "";
+    refreshPhotoCount();
+    renderCardPhotos(CURRENT_STOP);
+  });
+  document.getElementById("lightbox").addEventListener("click", () => {
+    document.getElementById("lightbox").hidden = true;
+  });
+}
+
+// --- Landing flow -----------------------------------------------------------
+
+function showGolfConnected() {
+  document.getElementById("login-form").hidden = true;
+  document.getElementById("golfid-connected").hidden = false;
+  document.getElementById("connected-name").textContent = DATA.profile.name;
+  document.getElementById("last5").textContent = lastFiveSummary(DATA);
+  document.getElementById("begin-journey").hidden = false;
+  document.getElementById("dropzone").classList.remove("disabled");
+  document.getElementById("login-status").textContent = "";
+}
+
+async function connectGolf(golfId, password) {
+  DATA = await fetchRounds(golfId, password);
+  localStorage.setItem(CREDS_KEY, JSON.stringify({ golfId, password }));
+  buildRounds();
+  showGolfConnected();
+}
+
+async function autoLogin(creds) {
+  const status = document.getElementById("login-status");
+  document.getElementById("golfid").value = creds.golfId;
+  document.getElementById("login-btn").disabled = true;
+  status.textContent = "Ansluter med sparat Golf-ID…";
+  try {
+    await connectGolf(creds.golfId, creds.password);
+  } catch (err) {
+    document.getElementById("login-btn").disabled = false;
+    if (err.status === 401) {
+      localStorage.removeItem(CREDS_KEY);
+      status.textContent = "Ditt sparade lösenord fungerar inte längre — logga in igen.";
+    } else {
+      status.textContent = `${err.message} — försök igen.`;
+    }
+  }
+}
+
+function wireLanding() {
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("login-btn");
+    const status = document.getElementById("login-status");
+    btn.disabled = true;
+    status.textContent = "Hämtar dina ronder… detta kan ta upp till en minut.";
+    try {
+      await connectGolf(
+        document.getElementById("golfid").value.trim(),
+        document.getElementById("password").value);
+      document.getElementById("password").value = "";
+    } catch (err) {
+      status.textContent = err.message;
+      btn.disabled = false;
+    }
+  });
+
+  // Switching player invalidates everything derived from DATA; a clean
+  // reload is simpler and safer than unpicking the map and journey state.
+  document.getElementById("golfid-disconnect").addEventListener("click", () => {
+    localStorage.removeItem(CREDS_KEY);
+    location.reload();
+  });
+
+  const dropzone = document.getElementById("dropzone");
+  const input = document.getElementById("import-input");
+  dropzone.classList.add("disabled");
+  dropzone.addEventListener("click", () => { if (DATA) input.click(); });
+  dropzone.addEventListener("keydown", (e) => {
+    if (DATA && (e.key === "Enter" || e.key === " ")) input.click();
+  });
+  dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    if (DATA) dropzone.classList.add("drag");
+  });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("drag");
+    const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/")
+      || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    if (DATA && files.length) importPhotos(files);
+  });
+  input.addEventListener("change", () => {
+    if (input.files.length) importPhotos([...input.files]);
+    input.value = "";
+  });
+
+  document.getElementById("begin-journey").addEventListener("click", () => {
+    document.getElementById("landing-view").hidden = true;
+    document.getElementById("map-view").hidden = false;
+    if (!MAP) {
+      // First entry: the map must be laid out before Leaflet measures it.
+      renderMap(DATA);
+      renderPanel(DATA);
+    } else {
+      MAP.invalidateSize();
+    }
+  });
+  document.getElementById("back-landing").addEventListener("click", () => {
+    if (J) clearTimeout(J.timer);
+    document.getElementById("map-view").hidden = true;
+    document.getElementById("landing-view").hidden = false;
+  });
+
+  wireCardPhotos();
+}
+
+wireLanding();
+refreshPhotoCount();
+const savedCreds = JSON.parse(localStorage.getItem(CREDS_KEY) || "null");
+if (savedCreds) autoLogin(savedCreds);

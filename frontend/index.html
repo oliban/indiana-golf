@@ -3,28 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Golf Map — dina spelade banor</title>
+  <title>Indiana Golf — din golfresa som film</title>
   <link rel="stylesheet" href="/vendor/leaflet.css">
-  <link rel="stylesheet" href="/style.css">
+  <!-- ?v= busts browser caches on deploy — bump when app.js/style.css change -->
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
-  <section id="login-view">
-    <form id="login-form">
-      <h1>⛳ Golf Map</h1>
-      <p>Logga in med ditt Golf-ID och se en karta över alla banor du spelat.
-         Inget sparas på servern — dina uppgifter används bara för att hämta
-         dina ronder från Min Golf och glöms sedan.</p>
-      <label>Golf-ID <input id="golfid" name="golfid" placeholder="YYMMDD-XXX"
-             autocomplete="username" required></label>
-      <label>Lösenord (Min Golf) <input id="password" name="password"
-             type="password" autocomplete="current-password" required></label>
-      <button type="submit" id="login-btn">Visa min karta</button>
-      <p id="login-status" role="status"></p>
-    </form>
+  <section id="landing-view">
+    <header class="hero">
+      <p class="eyebrow">En expedition i arkivet</p>
+      <h1>⛳ Indiana Golf</h1>
+      <img class="hero-img" src="/hero.jpg"
+           alt="En äventyrare med hatt och piska undersöker en golfboll i en bunker">
+      <p class="pitch">Varje rond är en scen. Ditt handicap är intrigen.
+         Indiana Golf förvandlar dina spelade ronder till en filmisk resa —
+         en röd linje som letar sig fram över en åldrad karta, från bana till
+         bana, med flygbilder, resultat och dina egna foton längs vägen.</p>
+    </header>
+
+    <div class="connect-grid">
+      <article class="connect-card">
+        <p class="eyebrow">Steg 1</p>
+        <h2>Anslut Golf-ID</h2>
+        <form id="login-form">
+          <p>Dina ronder hämtas från Min Golf. Uppgifterna sparas bara i din
+             webbläsare — aldrig på servern.</p>
+          <label>Golf-ID <input id="golfid" name="golfid" placeholder="YYMMDD-XXX"
+                 autocomplete="username" required></label>
+          <label>Lösenord (Min Golf) <input id="password" name="password"
+                 type="password" autocomplete="current-password" required></label>
+          <button type="submit" id="login-btn" class="primary">Anslut</button>
+        </form>
+        <div id="golfid-connected" hidden>
+          <p class="connected-tag">✓ Ansluten som <span id="connected-name"></span></p>
+          <p id="last5"></p>
+          <button id="golfid-disconnect" class="linkish" type="button">Koppla från</button>
+        </div>
+        <p id="login-status" role="status"></p>
+      </article>
+
+      <article class="connect-card">
+        <p class="eyebrow">Steg 2 · valfritt</p>
+        <h2>Lägg till dina foton</h2>
+        <p>Leta upp golfbilderna i din telefon, samla dem i en mapp och släpp
+           dem här. Datum och plats läses ur bilderna (EXIF) och varje foto
+           fastnar automatiskt på rätt rond i resan. Fotona sparas bara i din
+           webbläsare.</p>
+        <div id="dropzone" tabindex="0" role="button"
+             aria-label="Släpp foton här eller klicka för att välja">
+          <p><strong>Släpp foton här</strong><br>eller klicka för att välja</p>
+        </div>
+        <input type="file" id="import-input" accept="image/*,.heic,.heif" multiple hidden>
+        <p id="photo-count" hidden></p>
+        <p id="import-status" role="status"></p>
+      </article>
+    </div>
+
+    <button id="begin-journey" hidden>▶ Påbörja resan</button>
   </section>
 
   <section id="map-view" hidden>
     <aside id="panel">
+      <button id="back-landing" class="linkish" type="button">◀ Till start</button>
       <p class="eyebrow">Expeditionslogg</p>
       <h2 id="player-name"></h2>
       <div id="stats"></div>
@@ -59,6 +99,9 @@
           <p class="score" id="journey-card-score"></p>
           <p class="hcp" id="journey-card-hcp" hidden></p>
           <p class="partners" id="journey-card-partners"></p>
+          <div id="journey-photos" hidden></div>
+          <button id="journey-add-photos" type="button">＋ Lägg till bilder</button>
+          <input type="file" id="photo-input" accept="image/*" multiple hidden>
           <details id="journey-card-rounds" hidden></details>
           <p class="credit">Flygbild © Esri World Imagery</p>
         </div>
@@ -66,7 +109,12 @@
     </div>
   </section>
 
+  <div id="lightbox" hidden>
+    <img id="lightbox-img" alt="Foto i fullskärm">
+  </div>
+
   <script src="/vendor/leaflet.js"></script>
-  <script src="/app.js"></script>
+  <script src="/vendor/exifr.js"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

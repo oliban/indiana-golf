@@ -1,11 +1,14 @@
 """Stateless proxy: MinGolf credentials in, map-ready JSON out, nothing stored."""
+import io
 import logging
 from pathlib import Path
 
+import pillow_heif
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps
 from pydantic import BaseModel
 
 from backend.aggregate import aggregate
@@ -74,6 +77,28 @@ def rounds(req: RoundsRequest):
         log.exception("Unexpected MinGolf data shape")
         raise HTTPException(status_code=502, detail="MinGolf svarar inte just nu")
     return data
+
+
+# Browsers mostly can't decode HEIC and the client-side wasm decoder trips on
+# newer iPhone variants; libheif via pillow-heif handles them all. The image
+# passes through in-memory only — nothing is written anywhere.
+pillow_heif.register_heif_opener()
+MAX_CONVERT_BYTES = 50 * 1024 * 1024
+
+
+@app.post("/api/convert-heic")
+async def convert_heic(request: Request):
+    body = await request.body()
+    if len(body) > MAX_CONVERT_BYTES:
+        raise HTTPException(status_code=413, detail="För stor bild")
+    try:
+        img = Image.open(io.BytesIO(body))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=90)
+    except Exception:
+        raise HTTPException(status_code=415, detail="Kunde inte konvertera bilden")
+    return Response(content=buf.getvalue(), media_type="image/jpeg")
 
 
 @app.get("/health")

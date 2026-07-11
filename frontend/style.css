@@ -17,7 +17,7 @@ body {
   color: var(--ink);
 }
 
-#login-form h1, #panel h2, #panel h3, #journey-card h3 {
+.hero h1, .connect-card h2, #panel h2, #panel h3, #journey-card h3 {
   font-family: Copperplate, "Copperplate Gothic Light", Georgia, serif;
   letter-spacing: .08em;
   font-weight: 500;
@@ -32,28 +32,52 @@ body {
   margin: 0 0 .2rem;
 }
 
-/* --- Login: expedition journal cover --- */
-#login-view {
+/* --- Landing: the expedition journal, opened flat on the desk --- */
+#landing-view {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  padding: 2.5rem 1rem 3rem;
   background:
     radial-gradient(ellipse at center, rgba(58, 45, 28, 0) 55%, rgba(58, 45, 28, .28) 100%),
     var(--parchment);
 }
-#login-form {
-  background: var(--parchment-deep);
-  padding: 2rem;
+.hero { text-align: center; max-width: 44rem; margin-bottom: 2.2rem; }
+.hero h1 { margin: .2rem 0 .8rem; font-size: clamp(2.1rem, 6vw, 3.2rem); }
+.hero-img {
+  width: min(44rem, 92vw);
+  margin: .5rem 0 1.1rem;
   border: 3px double var(--brass);
   border-radius: 4px;
-  width: min(26rem, 92vw);
+  box-shadow: 0 14px 34px rgba(58, 45, 28, .45);
+  filter: sepia(.62) saturate(.78) contrast(1.06) brightness(1.02);
+}
+.hero .pitch {
+  margin: 0;
+  color: var(--ink-faded);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  font-style: italic;
+}
+
+.connect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 92vw), 1fr));
+  gap: 1.5rem;
+  width: min(56rem, 94vw);
+}
+.connect-card {
+  background: var(--parchment-deep);
+  padding: 1.4rem 1.6rem 1.5rem;
+  border: 3px double var(--brass);
+  border-radius: 4px;
   box-shadow: 0 10px 30px rgba(58, 45, 28, .35);
 }
-#login-form h1 { margin: 0 0 .6rem; font-size: 1.5rem; }
-#login-form p { color: var(--ink-faded); font-size: .9rem; }
-#login-form label { display: block; margin: .8rem 0; font-size: .9rem; }
-#login-form input {
+.connect-card h2 { margin: .1rem 0 .5rem; font-size: 1.25rem; }
+.connect-card p { color: var(--ink-faded); font-size: .9rem; }
+.connect-card label { display: block; margin: .8rem 0; font-size: .9rem; }
+.connect-card input {
   width: 100%;
   padding: .55rem;
   margin-top: .25rem;
@@ -64,11 +88,11 @@ body {
   background: var(--parchment);
   color: var(--ink);
 }
-#login-form input:focus-visible, button:focus-visible {
+.connect-card input:focus-visible, button:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-#login-btn {
+.connect-card .primary {
   width: 100%;
   padding: .65rem;
   margin-top: .6rem;
@@ -80,8 +104,50 @@ body {
   letter-spacing: .04em;
   cursor: pointer;
 }
-#login-btn:disabled { background: var(--ink-faded); }
-#login-status { min-height: 1.2em; color: var(--red); }
+.connect-card .primary:disabled { background: var(--ink-faded); }
+#login-status, #import-status { min-height: 1.2em; color: var(--red); font-size: .85rem; }
+.connected-tag { color: var(--olive); font-weight: 600; }
+#photo-count { color: var(--olive) !important; font-weight: 600; }
+#last5 { font-style: italic; line-height: 1.5; color: var(--ink) !important; }
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink-faded);
+  font-size: .8rem;
+  font-family: "American Typewriter", "Courier New", monospace;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#dropzone {
+  margin-top: .8rem;
+  padding: 1.4rem 1rem;
+  border: 2px dashed var(--brass);
+  border-radius: 4px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--parchment);
+}
+#dropzone p { margin: 0; }
+#dropzone.drag, #dropzone:hover { background: #e9d8b4; }
+#dropzone.disabled { opacity: .5; cursor: default; }
+#dropzone.disabled:hover { background: var(--parchment); }
+
+#begin-journey {
+  margin-top: 2.2rem;
+  padding: .9rem 2.4rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--red);
+  color: var(--parchment);
+  font-size: 1.15rem;
+  letter-spacing: .06em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(58, 45, 28, .4);
+}
+
+#back-landing { display: block; margin-bottom: .6rem; }
 
 /* --- Map view: aged chart + journal panel --- */
 #map-view { display: flex; height: 100vh; }
@@ -309,6 +375,74 @@ body {
   margin: .45rem 0 0;
   font-size: .6rem;
   color: var(--ink-faded);
+}
+
+/* Photo strip: contact prints clipped into the journal */
+#journey-photos {
+  display: flex;
+  gap: .4rem;
+  overflow-x: auto;
+  margin: .5rem 0 0;
+  padding-bottom: .2rem;
+}
+#journey-photos .thumb-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+#journey-photos .thumb {
+  display: block;
+  width: 4.2rem;
+  height: 4.2rem;
+  object-fit: cover;
+  border: 2px solid var(--parchment);
+  outline: 1px solid var(--brass);
+  filter: sepia(.3) saturate(.85);
+  cursor: zoom-in;
+}
+.thumb-del {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  background: var(--parchment);
+  color: var(--red);
+  font-size: .6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.thumb-del:hover { background: var(--red); color: var(--parchment); }
+#journey-add-photos {
+  margin-top: .45rem;
+  padding: .3rem .6rem;
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  background: var(--parchment);
+  color: var(--ink-faded);
+  font-family: "American Typewriter", "Courier New", monospace;
+  font-size: .75rem;
+  cursor: pointer;
+}
+#journey-add-photos:hover { background: #e9d8b4; }
+
+#lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 20, 12, .92);
+  cursor: zoom-out;
+}
+#lightbox img {
+  max-width: 92vw;
+  max-height: 92vh;
+  border: 6px solid var(--parchment);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
 }
 
 @keyframes card-in {
