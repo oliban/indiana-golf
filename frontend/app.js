@@ -144,8 +144,8 @@ function growStopDot(stop, done) {
   const dot = L.circleMarker(stop.coords, {
     radius: 0, color: "#7b241c", fillColor: "#a4331f", fillOpacity: 1, weight: 2,
   }).bindTooltip(`${esc(stop.name)} · ${esc(stop.date)}`).addTo(JOURNEY_LAYER);
-  const FINAL = 6;
-  const MS = 420;
+  const FINAL = 11;
+  const MS = 600;
   let t0 = null;
   function frame(ts) {
     if (t0 === null) t0 = ts;
@@ -312,12 +312,12 @@ function hideJourneyCard() {
 
 // Indiana Jones map travel: the red line itself grows across the aged chart —
 // nothing rides it. It halts on a dot that pops into place, the newsreel holds
-// on an aerial still of the course, then the line pushes on. The camera pulls
-// back to show the leg, then descends onto the destination.
+// on an aerial still of the course, then the line pushes on. The line draws
+// while the camera flies: no zoom for a neighbouring course, and only as much
+// pull-back as a longer leg demands.
 const STOP_MS = 5000;
 const STOP_ZOOM = 12;
-const MIN_JOURNEY_ZOOM = 7;  // never further out than region level
-const DRAW_MS = 1600;        // line grows across the static wide view
+const MIN_JOURNEY_ZOOM = 7;  // tile-preload framing floor
 
 // Camera pacing: a short hop gets a gentle pan, a big zoom travels slowly —
 // rushing a deep zoom is what makes it feel jerky.
@@ -368,38 +368,61 @@ function flyTo(center, zoom, ms) {
   });
 }
 
-// Grow the line from a to b while the camera is still. Coordinates only change
-// here, never during a flyTo, so the SVG overlay is never transformed mid-edit
-// and the line can't blink out.
-function growLine(a, b, ms) {
+function pathEl() {
+  return J && J.line ? J.line._path : null;
+}
+
+// Reveal the newest leg while the camera is moving. Editing the polyline's
+// coordinates mid-flyTo makes it blink (the SVG pane is transformed while
+// being edited), so the full geometry is set up front and only the stroke's
+// dash offset animates. The renderer is re-projected every frame — without
+// that, the path keeps its parked projection and the leg sits outside the
+// renderer's clip box for most of the flight, i.e. an invisible line.
+// segFrac survives re-projection because zoom scales all lengths uniformly.
+function revealLine(prevLen, ms) {
+  const el = pathEl();
+  if (!el || !el.getTotalLength) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+  const segFrac = 1 - prevLen / Math.max(el.getTotalLength(), 1);
   return new Promise((resolve) => {
     let t0 = null;
     function frame(ts) {
       if (t0 === null) t0 = ts;
       const f = Math.min(1, (ts - t0) / ms);
-      const e = EASE(f);
-      line().setLatLngs(
-        [...J.path, [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]]);
+      if (!J || !pathEl()) return resolve();  // journey torn down mid-flight
+      const renderer = J.line._renderer;
+      if (renderer && renderer._reset) renderer._reset();
+      const p = pathEl();
+      const total = p.getTotalLength();
+      p.style.strokeDasharray = String(total);
+      p.style.strokeDashoffset = String(total * segFrac * (1 - EASE(f)));
       if (f < 1) return requestAnimationFrame(frame);
-      J.path.push(b);
-      line().setLatLngs(J.path);
+      p.style.strokeDasharray = "";
+      p.style.strokeDashoffset = "";
       resolve();
     }
     requestAnimationFrame(frame);
   });
 }
 
-// One leg: pull back to frame it, draw the line across the still map, descend
-// onto the destination. Zoom in → travel wide → zoom in gives the newsreel
-// pulse the brief asks for.
+// One leg: a single continuous flight to the destination, the red line
+// drawing through it. Leaflet's flyTo arc zooms out exactly as much as the
+// distance demands — a neighbouring course gets no zoom at all, a distant
+// one a proper pull-back — so no staged midpoint hop (which dipped the
+// camera far below the framing zoom, twice).
 async function travel(i) {
   const a = J.stops[i].coords;
   const b = J.stops[i + 1].coords;
-  const wide = legWideZoom(a, b);
-  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  await flyTo(mid, wide, flyMs(MAP.getZoom() - wide));
-  await growLine(a, b, DRAW_MS);
-  await flyTo(b, STOP_ZOOM, flyMs(STOP_ZOOM - wide));
+  const el = pathEl();
+  const prevLen = el && el.getTotalLength ? el.getTotalLength() : 0;
+  J.path.push(b);
+  line().setLatLngs(J.path);
+  const ms = Math.min(3200, 1000 + 350 * Math.log2(1 + distKm(a, b)));
+  await Promise.all([
+    flyTo(b, STOP_ZOOM, ms),
+    revealLine(prevLen, ms),
+  ]);
 }
 
 // Warm the next leg's tiles and the next stop's aerial while the card is read.
