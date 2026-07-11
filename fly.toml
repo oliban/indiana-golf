@@ -1,4 +1,4 @@
-app = "golf-map"
+app = "indiana-golf"
 primary_region = "arn"
 
 [build]
