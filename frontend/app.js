@@ -73,14 +73,15 @@ function roundsListHtml(rounds) {
 }
 
 function renderMap(data) {
-  // zoomSnap:0 lets the journey camera hold fractional zoom levels; the wide
-  // renderer padding keeps the drawn line from being clipped while it moves.
-  const map = L.map("map", { zoomSnap: 0, renderer: L.svg({ padding: 1 }) })
+  // Wide renderer padding keeps the growing line from being clipped at the
+  // viewport edge as the camera flies.
+  const map = L.map("map", { renderer: L.svg({ padding: 1 }) })
     .setView([62.4, 16.3], 5);
   MAP = map;
+  window.MAP = map;  // exposed for automated smoke tests
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
-    keepBuffer: 6,  // hold tiles the journey camera is about to sweep back over
+    keepBuffer: 4,
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
@@ -213,18 +214,15 @@ function tilesAround(lat, lon, z, ring, out) {
 }
 
 const EASE = (f) => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
-const legZoom = (wide, f) => STOP_ZOOM + (wide - STOP_ZOOM) * Math.sin(Math.PI * f);
 
-// Exactly the tiles this leg's camera will display: position and zoom are
-// coupled, so close-up tiles are only needed near the leg's endpoints. Walking
-// the real camera path costs a fraction of blanket-caching every zoom level.
+// Tiles the leg touches: the wide framing view that holds both ends, plus a
+// close block at the destination. Leaflet keeps prior tiles visible (scaled)
+// through a flyTo, so only these two resting views need to be warm.
 function legTileUrls(a, b, wide) {
   const urls = new Set();
-  for (let f = 0; f <= 1.0001; f += 0.02) {
-    const e = EASE(f);
-    tilesAround(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e,
-                Math.round(legZoom(wide, f)), 2, urls);  // ring 2 fills a viewport
-  }
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  tilesAround(mid[0], mid[1], wide, 2, urls);
+  tilesAround(b[0], b[1], STOP_ZOOM, 2, urls);
   return [...urls];
 }
 
@@ -315,11 +313,10 @@ function hideJourneyCard() {
 // back to show the leg, then descends onto the destination.
 const STOP_MS = 5000;
 const STOP_ZOOM = 12;
-const MIN_JOURNEY_ZOOM = 7;
-// Leaflet aborts in-flight tile requests on every view reset, so a camera
-// stepped once per frame never lets a tile finish loading — the map stays
-// blank. Move it a few times a second instead; the line still redraws at 60fps.
-const CAMERA_MS = 110;
+const MIN_JOURNEY_ZOOM = 6;
+const FLY_OUT_MS = 1300;   // zoom back to frame the leg
+const DRAW_MS = 1600;      // line grows across the static wide view
+const FLY_IN_MS = 1400;    // descend onto the destination
 
 const AUTOPLAY_KEY = "golfmap.autoplay";
 
@@ -335,21 +332,70 @@ function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function segMs() {
-  return Math.max(900, Math.min(2400, 16000 / Math.max(1, J.stops.length - 1)));
+function line() { return J.line; }
+
+// The zoom that frames both ends of a leg, capped so a short hop still reads as
+// a pull-back and a long one doesn't shrink the country to a dot.
+function legWideZoom(a, b) {
+  const fit = MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.4));
+  return Math.max(MIN_JOURNEY_ZOOM, Math.min(STOP_ZOOM - 1, fit));
 }
 
-// The camera is driven frame by frame rather than with flyTo: Leaflet's own
-// zoom animation transforms the overlay, so a line redrawn mid-flight lands in
-// a pixel space that isn't on screen yet and blinks out.
-function legWideZoom(a, b) {
-  return Math.max(MIN_JOURNEY_ZOOM, Math.min(
-    STOP_ZOOM, MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.35))));
+// A Leaflet flyTo/flyToBounds wrapped as a promise. Leaflet animates pan and
+// zoom together on the GPU and keeps existing tiles visible (scaled) until the
+// new ones load — smooth, and no blank frames. Resolves on moveend, with a
+// guard in case the move is a no-op (which fires no event).
+function flyTo(center, zoom, ms) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      MAP.off("moveend", finish);
+      resolve();
+    };
+    MAP.once("moveend", finish);
+    MAP.flyTo(center, zoom, { duration: ms / 1000, easeLinearity: 0.25 });
+    setTimeout(finish, ms + 700);
+  });
+}
+
+// Grow the line from a to b while the camera is still. Coordinates only change
+// here, never during a flyTo, so the SVG overlay is never transformed mid-edit
+// and the line can't blink out.
+function growLine(a, b, ms) {
+  return new Promise((resolve) => {
+    let t0 = null;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      const f = Math.min(1, (ts - t0) / ms);
+      const e = EASE(f);
+      line().setLatLngs(
+        [...J.path, [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]]);
+      if (f < 1) return requestAnimationFrame(frame);
+      J.path.push(b);
+      line().setLatLngs(J.path);
+      resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// One leg: pull back to frame it, draw the line across the still map, descend
+// onto the destination. Zoom in → travel wide → zoom in gives the newsreel
+// pulse the brief asks for.
+async function travel(i) {
+  const a = J.stops[i].coords;
+  const b = J.stops[i + 1].coords;
+  const wide = legWideZoom(a, b);
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  await flyTo(mid, wide, FLY_OUT_MS);
+  await growLine(a, b, DRAW_MS);
+  await flyTo(b, STOP_ZOOM, FLY_IN_MS);
 }
 
 // Warm the next leg's tiles and the next stop's aerial while the card is read.
-// Already-fetched URLs resolve instantly (preloadImage memoises), so calling
-// this again from next() costs nothing.
+// Already-fetched URLs resolve instantly (preloadImage memoises).
 function warmNextLeg(i) {
   if (!J || i >= J.stops.length - 1) return Promise.resolve();
   const a = J.stops[i].coords;
@@ -357,36 +403,8 @@ function warmNextLeg(i) {
   return preloadAll([
     aerialUrl(b[0], b[1]),
     ...legTileUrls(a, b, legWideZoom(a, b)),
-    ...stopTileUrls(J.stops[i + 1]),
   ]);
 }
-
-function drawSegment(i, done) {
-  const a = J.stops[i].coords;
-  const b = J.stops[i + 1].coords;
-  const wide = legWideZoom(a, b);
-  const ms = segMs();
-  let t0 = null;
-  let lastCam = -Infinity;
-  function frame(ts) {
-    if (t0 === null) t0 = ts;
-    const f = Math.min(1, (ts - t0) / ms);
-    const tip = [a[0] + (b[0] - a[0]) * EASE(f), a[1] + (b[1] - a[1]) * EASE(f)];
-    if (ts - lastCam >= CAMERA_MS) {
-      lastCam = ts;  // throttled: Leaflet aborts tile loads on every view reset
-      MAP.setView(tip, legZoom(wide, f), { animate: false });
-    }
-    line().setLatLngs([...J.path, tip]);  // the line itself redraws every frame
-    if (f < 1) return requestAnimationFrame(frame);
-    J.path.push(b);
-    line().setLatLngs(J.path);
-    MAP.setView(b, STOP_ZOOM, { animate: false });
-    done();
-  }
-  requestAnimationFrame(frame);
-}
-
-function line() { return J.line; }
 
 function markStop(i) {
   if (J.dots.has(i)) return Promise.resolve();
@@ -417,9 +435,9 @@ async function next() {
   // loading. Give it a moment rather than flying over blank tiles.
   await Promise.race([
     warmNextLeg(J.at),
-    new Promise((r) => setTimeout(r, 1200)),
+    new Promise((r) => setTimeout(r, 1000)),
   ]);
-  await new Promise((r) => drawSegment(J.at, r));
+  await travel(J.at);
   await markStop(J.at + 1);
   J.busy = false;
   settleAt(J.at + 1);
@@ -485,7 +503,7 @@ async function playJourney() {
     return;
   }
 
-  MAP.setView(stops[0].coords, STOP_ZOOM, { animate: false });
+  await flyTo(stops[0].coords, STOP_ZOOM, FLY_IN_MS);
   await markStop(0);
   settleAt(0);
 }
