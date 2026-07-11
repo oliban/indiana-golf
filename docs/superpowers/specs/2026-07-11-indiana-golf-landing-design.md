@@ -41,7 +41,18 @@ Leaflet map flight).
    requested to protect against eviction. Originals never leave the device.
 5. **Landing extras**: the photo card shows a running count of attached
    photos ("X foton fästa på Y ronder hittills"), and the hero shows a title
-   image (`frontend/hero.jpg`, resized from the user's `Indiana Golf.png`).
+   image (`frontend/hero.jpg`, resized from the user's `Indiana Golf.png`,
+   heavy sepia grade).
+6. **Rounds cache**: fetched rounds are cached in `localStorage`
+   (`indianagolf.data`) for instant boot; a cache older than 24 h re-fetches
+   silently in the background, plus a manual "Uppdatera ronder" button with
+   a data-age line. Fresh data arriving while the map is open is held until
+   the user returns to the landing (no mid-journey teardown).
+7. **Journey card presentation**: user photos are the hero — a large
+   filmstrip (12 rem prints, alternating slight rotation, lightbox on tap)
+   directly under the aerial still; card widened to min(34rem, 56vw) with
+   internal scroll. Deleting a photo takes two clicks (✕ arms to "Ta bort?",
+   auto-reverts after 3 s).
 
 ## Components
 

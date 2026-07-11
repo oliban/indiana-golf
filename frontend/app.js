@@ -316,10 +316,14 @@ function hideJourneyCard() {
 // back to show the leg, then descends onto the destination.
 const STOP_MS = 5000;
 const STOP_ZOOM = 12;
-const MIN_JOURNEY_ZOOM = 6;
-const FLY_OUT_MS = 1300;   // zoom back to frame the leg
-const DRAW_MS = 1600;      // line grows across the static wide view
-const FLY_IN_MS = 1400;    // descend onto the destination
+const MIN_JOURNEY_ZOOM = 7;  // never further out than region level
+const DRAW_MS = 1600;        // line grows across the static wide view
+
+// Camera pacing: a short hop gets a gentle pan, a big zoom travels slowly —
+// rushing a deep zoom is what makes it feel jerky.
+function flyMs(zoomDelta) {
+  return Math.min(2600, 900 + 400 * Math.abs(zoomDelta));
+}
 
 const AUTOPLAY_KEY = "golfmap.autoplay";
 
@@ -337,11 +341,12 @@ function reducedMotion() {
 
 function line() { return J.line; }
 
-// The zoom that frames both ends of a leg, capped so a short hop still reads as
-// a pull-back and a long one doesn't shrink the country to a dot.
+// The zoom that frames both ends of a leg: a neighbouring course needs no
+// pull-back at all (stay at stop zoom, just pan), a cross-country leg zooms
+// out as far as it must — but never past MIN_JOURNEY_ZOOM.
 function legWideZoom(a, b) {
-  const fit = MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.4));
-  return Math.max(MIN_JOURNEY_ZOOM, Math.min(STOP_ZOOM - 1, fit));
+  const fit = MAP.getBoundsZoom(L.latLngBounds([a, b]).pad(0.15));
+  return Math.max(MIN_JOURNEY_ZOOM, Math.min(STOP_ZOOM, fit));
 }
 
 // A Leaflet flyTo/flyToBounds wrapped as a promise. Leaflet animates pan and
@@ -392,9 +397,9 @@ async function travel(i) {
   const b = J.stops[i + 1].coords;
   const wide = legWideZoom(a, b);
   const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  await flyTo(mid, wide, FLY_OUT_MS);
+  await flyTo(mid, wide, flyMs(MAP.getZoom() - wide));
   await growLine(a, b, DRAW_MS);
-  await flyTo(b, STOP_ZOOM, FLY_IN_MS);
+  await flyTo(b, STOP_ZOOM, flyMs(STOP_ZOOM - wide));
 }
 
 // Warm the next leg's tiles and the next stop's aerial while the card is read.
@@ -440,7 +445,9 @@ async function next() {
     warmNextLeg(J.at),
     new Promise((r) => setTimeout(r, 1000)),
   ]);
+  if (!J) return;  // refreshed data tore the map down while we waited
   await travel(J.at);
+  if (!J) return;
   await markStop(J.at + 1);
   J.busy = false;
   settleAt(J.at + 1);
@@ -506,7 +513,7 @@ async function playJourney() {
     return;
   }
 
-  await flyTo(stops[0].coords, STOP_ZOOM, FLY_IN_MS);
+  await flyTo(stops[0].coords, STOP_ZOOM, flyMs(MAP.getZoom() - STOP_ZOOM));
   await markStop(0);
   settleAt(0);
 }
@@ -547,20 +554,22 @@ function renderPanel(data) {
     document.getElementById("unplaced").innerHTML =
       data.unplaced.map((n) => `<li>${esc(n)}</li>`).join("");
   }
+  const canPlay = journeyWaypoints(data).length >= 2;
+  document.getElementById("journey").hidden = !canPlay;
+  document.getElementById("autoplay-row").hidden = !canPlay;
+}
+
+// Static map-view controls are wired exactly once — the map itself may be
+// torn down and re-rendered when refreshed rounds arrive.
+function wireMapView() {
   // The card opens from a marker click too, so its close button is always live.
   document.getElementById("journey-card-close")
     .addEventListener("click", () => {
       if (J) clearTimeout(J.timer);
       hideJourneyCard();
     });
-
-  const journeyBtn = document.getElementById("journey");
-  if (journeyWaypoints(data).length >= 2) {
-    journeyBtn.hidden = false;
-    document.getElementById("autoplay-row").hidden = false;
-    journeyBtn.addEventListener("click", playJourney);
-    wireTransport();
-  }
+  document.getElementById("journey").addEventListener("click", playJourney);
+  wireTransport();
   document.getElementById("download").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(DATA, null, 2)],
                           { type: "application/json" });
@@ -577,6 +586,41 @@ function renderPanel(data) {
 // =========================================================================
 
 const CREDS_KEY = "indianagolf.creds";
+const DATA_KEY = "indianagolf.data";
+// A full MinGolf sweep takes up to a minute, so rounds are served from a
+// local cache and silently re-fetched in the background once a day.
+const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
+    return c && c.data ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(data) {
+  try {
+    localStorage.setItem(DATA_KEY,
+      JSON.stringify({ at: new Date().toISOString(), data }));
+  } catch { /* quota exceeded — live without the cache */ }
+}
+
+function ageText(iso) {
+  const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (mins < 1) return "nyss";
+  if (mins < 60) return `för ${mins} min sedan`;
+  const h = Math.round(mins / 60);
+  if (h < 24) return `för ${h} tim sedan`;
+  const d = Math.round(h / 24);
+  return `för ${d} ${d === 1 ? "dag" : "dagar"} sedan`;
+}
+
+function showDataAge(iso) {
+  document.getElementById("data-age").textContent =
+    `Ronder uppdaterade ${ageText(iso)}.`;
+}
 
 // All rounds flattened for photo matching: key, calendar date, tee time,
 // course coordinates. Rebuilt whenever DATA changes.
@@ -890,41 +934,101 @@ async function importPhotos(files) {
 
 let CURRENT_STOP = null;
 let CARD_URLS = [];
+let LB_I = 0;    // lightbox position
 
-function photoThumb(src, alt) {
+// The strip shows several prints at once; the arrows page it sideways and
+// only appear when there is more than fits. Counter tracks the leftmost
+// visible print.
+function updateStripNav() {
+  const stage = document.getElementById("ph-stage");
+  const overflow = stage.scrollWidth > stage.clientWidth + 4;
+  document.getElementById("ph-prev").hidden = !overflow;
+  document.getElementById("ph-next").hidden = !overflow;
+  const counter = document.getElementById("ph-counter");
+  const wraps = [...stage.children];
+  counter.hidden = !overflow || wraps.length < 2;
+  if (counter.hidden) return;
+  const first = wraps.findIndex((w) =>
+    w.offsetLeft + w.offsetWidth - stage.scrollLeft > 40);
+  counter.textContent = `${Math.max(first, 0) + 1} / ${wraps.length}`;
+}
+
+function scrollStrip(d) {
+  if (J) clearTimeout(J.timer);  // browsing photos pauses the reel
+  const stage = document.getElementById("ph-stage");
+  stage.scrollBy({ left: d * stage.clientWidth * 0.8, behavior: "smooth" });
+}
+
+function showLightbox() {
+  const n = CARD_URLS.length;
+  if (!n) return;
+  LB_I = ((LB_I % n) + n) % n;
+  document.getElementById("lightbox-img").src = CARD_URLS[LB_I];
+  const multi = n > 1;
+  document.getElementById("lb-prev").hidden = !multi;
+  document.getElementById("lb-next").hidden = !multi;
+  const counter = document.getElementById("lb-counter");
+  counter.hidden = !multi;
+  counter.textContent = `${LB_I + 1} / ${n}`;
+  document.getElementById("lightbox").hidden = false;
+}
+
+function closeLightbox() {
+  document.getElementById("lightbox").hidden = true;
+  // Land the strip on the photo just viewed.
+  const w = document.getElementById("ph-stage").children[LB_I];
+  if (w) w.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+}
+
+function photoThumb(src, alt, index) {
   const img = document.createElement("img");
   img.className = "thumb";
   img.src = src;
   img.alt = alt || "Foto från ronden";
   img.addEventListener("click", () => {
     if (J) clearTimeout(J.timer);  // reading a photo pauses the reel
-    document.getElementById("lightbox-img").src = src;
-    document.getElementById("lightbox").hidden = false;
+    LB_I = index;
+    showLightbox();
   });
   return img;
 }
 
 async function renderCardPhotos(stop) {
+  const newStop = CURRENT_STOP !== stop;
   CURRENT_STOP = stop;
-  const wrap = document.getElementById("journey-photos");
+  const box = document.getElementById("journey-photos");
+  const stage = document.getElementById("ph-stage");
   const keys = (stop.rounds || [stop.round]).map((r) => roundKey(stop.club, r));
   const photos = await photosForRounds(keys);
   const blobs = await Promise.all(photos.map(displayableBlob));
   if (CURRENT_STOP !== stop) return;  // the reel moved on while we read
   CARD_URLS.forEach((u) => URL.revokeObjectURL(u));
   CARD_URLS = blobs.map((b) => URL.createObjectURL(b));
-  wrap.replaceChildren(...photos.map((p, i) => {
+  stage.replaceChildren(...photos.map((p, i) => {
     const cell = document.createElement("span");
     cell.className = "thumb-wrap";
-    cell.append(photoThumb(CARD_URLS[i], p.name));
+    cell.append(photoThumb(CARD_URLS[i], p.name, i));
     const del = document.createElement("button");
     del.type = "button";
     del.className = "thumb-del";
     del.title = "Ta bort foto";
     del.setAttribute("aria-label", "Ta bort foto");
     del.textContent = "✕";
+    // Deleting takes two clicks: the first arms the button ("Ta bort?"),
+    // the second within 3 s actually deletes. A stray tap just reverts.
+    let disarm = null;
     del.addEventListener("click", async () => {
       if (J) clearTimeout(J.timer);
+      if (!del.classList.contains("armed")) {
+        del.classList.add("armed");
+        del.textContent = "Ta bort?";
+        disarm = setTimeout(() => {
+          del.classList.remove("armed");
+          del.textContent = "✕";
+        }, 3000);
+        return;
+      }
+      clearTimeout(disarm);
       await deletePhoto(p.id);
       refreshPhotoCount();
       renderCardPhotos(stop);
@@ -932,7 +1036,12 @@ async function renderCardPhotos(stop) {
     cell.append(del);
     return cell;
   }));
-  wrap.hidden = !photos.length;
+  box.hidden = !photos.length;
+  if (newStop) stage.scrollLeft = 0;
+  // The strip's overflow isn't known until the prints have sizes.
+  stage.querySelectorAll("img").forEach((img) =>
+    img.addEventListener("load", updateStripNav, { once: true }));
+  updateStripNav();
 }
 
 function wireCardPhotos() {
@@ -954,8 +1063,29 @@ function wireCardPhotos() {
     refreshPhotoCount();
     renderCardPhotos(CURRENT_STOP);
   });
-  document.getElementById("lightbox").addEventListener("click", () => {
-    document.getElementById("lightbox").hidden = true;
+  document.getElementById("ph-prev").addEventListener("click", () => scrollStrip(-1));
+  document.getElementById("ph-next").addEventListener("click", () => scrollStrip(1));
+  document.getElementById("ph-stage")
+    .addEventListener("scroll", updateStripNav, { passive: true });
+
+  document.getElementById("lightbox").addEventListener("click", closeLightbox);
+  document.getElementById("lightbox-img")
+    .addEventListener("click", (e) => e.stopPropagation());
+  document.getElementById("lb-prev").addEventListener("click", (e) => {
+    e.stopPropagation();
+    LB_I--;
+    showLightbox();
+  });
+  document.getElementById("lb-next").addEventListener("click", (e) => {
+    e.stopPropagation();
+    LB_I++;
+    showLightbox();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (document.getElementById("lightbox").hidden) return;
+    if (e.key === "ArrowRight") { LB_I++; showLightbox(); }
+    else if (e.key === "ArrowLeft") { LB_I--; showLightbox(); }
+    else if (e.key === "Escape") closeLightbox();
   });
 }
 
@@ -971,11 +1101,56 @@ function showGolfConnected() {
   document.getElementById("login-status").textContent = "";
 }
 
-async function connectGolf(golfId, password) {
-  DATA = await fetchRounds(golfId, password);
-  localStorage.setItem(CREDS_KEY, JSON.stringify({ golfId, password }));
+// Fresh data invalidates the rendered map. If the user is looking at it,
+// hold the update until they return to the landing rather than yanking the
+// map away mid-journey.
+let PENDING_DATA = null;
+
+function teardownMap() {
+  if (!MAP) return;
+  if (J) clearTimeout(J.timer);
+  J = null;
+  JOURNEY_LAYER = null;
+  MAP.remove();
+  MAP = null;
+  window.MAP = null;
+  document.getElementById("transport").hidden = true;
+  hideJourneyCard();
+}
+
+function applyData(fresh) {
+  writeCache(fresh);
+  if (!document.getElementById("map-view").hidden) {
+    PENDING_DATA = fresh;
+    return;
+  }
+  PENDING_DATA = null;
+  DATA = fresh;
   buildRounds();
+  teardownMap();
   showGolfConnected();
+  showDataAge(new Date().toISOString());
+}
+
+async function connectGolf(golfId, password) {
+  const fresh = await fetchRounds(golfId, password);
+  localStorage.setItem(CREDS_KEY, JSON.stringify({ golfId, password }));
+  applyData(fresh);
+}
+
+async function refreshRounds() {
+  const creds = JSON.parse(localStorage.getItem(CREDS_KEY) || "null");
+  const age = document.getElementById("data-age");
+  if (!creds) {
+    age.textContent = "Logga in igen för att kunna uppdatera.";
+    return;
+  }
+  age.textContent = "Uppdaterar ronder… kan ta upp till en minut.";
+  try {
+    applyData(await fetchRounds(creds.golfId, creds.password));
+  } catch (err) {
+    age.textContent = `Kunde inte uppdatera: ${err.message}`;
+  }
 }
 
 async function autoLogin(creds) {
@@ -1018,8 +1193,10 @@ function wireLanding() {
   // reload is simpler and safer than unpicking the map and journey state.
   document.getElementById("golfid-disconnect").addEventListener("click", () => {
     localStorage.removeItem(CREDS_KEY);
+    localStorage.removeItem(DATA_KEY);
     location.reload();
   });
+  document.getElementById("refresh-rounds").addEventListener("click", refreshRounds);
 
   const dropzone = document.getElementById("dropzone");
   const input = document.getElementById("import-input");
@@ -1060,12 +1237,26 @@ function wireLanding() {
     if (J) clearTimeout(J.timer);
     document.getElementById("map-view").hidden = true;
     document.getElementById("landing-view").hidden = false;
+    if (PENDING_DATA) applyData(PENDING_DATA);
   });
 
   wireCardPhotos();
+  wireMapView();
 }
 
 wireLanding();
 refreshPhotoCount();
 const savedCreds = JSON.parse(localStorage.getItem(CREDS_KEY) || "null");
-if (savedCreds) autoLogin(savedCreds);
+const cachedData = readCache();
+if (cachedData) {
+  // Instant boot from cache; a stale cache refreshes quietly in the background.
+  DATA = cachedData.data;
+  buildRounds();
+  showGolfConnected();
+  showDataAge(cachedData.at);
+  if (savedCreds && Date.now() - Date.parse(cachedData.at) > CACHE_MAX_AGE_MS) {
+    refreshRounds();
+  }
+} else if (savedCreds) {
+  autoLogin(savedCreds);
+}

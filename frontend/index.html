@@ -6,7 +6,7 @@
   <title>Indiana Golf — din golfresa som film</title>
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <!-- ?v= busts browser caches on deploy — bump when app.js/style.css change -->
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
   <section id="landing-view">
@@ -37,7 +37,12 @@
         <div id="golfid-connected" hidden>
           <p class="connected-tag">✓ Ansluten som <span id="connected-name"></span></p>
           <p id="last5"></p>
-          <button id="golfid-disconnect" class="linkish" type="button">Koppla från</button>
+          <p id="data-age"></p>
+          <p>
+            <button id="refresh-rounds" class="linkish" type="button">↻ Uppdatera ronder</button>
+            ·
+            <button id="golfid-disconnect" class="linkish" type="button">Koppla från</button>
+          </p>
         </div>
         <p id="login-status" role="status"></p>
       </article>
@@ -92,6 +97,12 @@
       <div id="journey-card" hidden>
         <button id="journey-card-close" aria-label="Stäng">✕</button>
         <div class="frame"><img id="journey-img" alt="Flygbild över golfbanan"></div>
+        <div id="journey-photos" hidden>
+          <button id="ph-prev" class="ph-nav" type="button" aria-label="Föregående bild">‹</button>
+          <div id="ph-stage"></div>
+          <button id="ph-next" class="ph-nav" type="button" aria-label="Nästa bild">›</button>
+          <span id="ph-counter"></span>
+        </div>
         <div class="body">
           <p class="eyebrow" id="journey-card-date"></p>
           <h3 id="journey-card-name"></h3>
@@ -99,7 +110,6 @@
           <p class="score" id="journey-card-score"></p>
           <p class="hcp" id="journey-card-hcp" hidden></p>
           <p class="partners" id="journey-card-partners"></p>
-          <div id="journey-photos" hidden></div>
           <button id="journey-add-photos" type="button">＋ Lägg till bilder</button>
           <input type="file" id="photo-input" accept="image/*" multiple hidden>
           <details id="journey-card-rounds" hidden></details>
@@ -110,11 +120,14 @@
   </section>
 
   <div id="lightbox" hidden>
+    <button id="lb-prev" class="lb-nav" type="button" aria-label="Föregående bild">‹</button>
     <img id="lightbox-img" alt="Foto i fullskärm">
+    <button id="lb-next" class="lb-nav" type="button" aria-label="Nästa bild">›</button>
+    <span id="lb-counter"></span>
   </div>
 
   <script src="/vendor/leaflet.js"></script>
   <script src="/vendor/exifr.js"></script>
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>
