@@ -6,7 +6,7 @@
   <title>Indiana Golf — din golfresa som film</title>
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <!-- ?v= busts browser caches on deploy — bump when app.js/style.css change -->
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=16">
 </head>
 <body>
   <section id="landing-view">
@@ -87,6 +87,10 @@
       <button id="download">Ladda ner min data (JSON)</button>
     </aside>
     <div id="map">
+      <div id="ledger" hidden>
+        <svg id="ledger-svg" role="img"
+             aria-label="Tidslinje över dina ronder och handicaputveckling"></svg>
+      </div>
       <div id="transport" hidden>
         <button id="j-first" title="Första banan" aria-label="Första banan">|◀◀</button>
         <button id="j-prev" title="Föregående bana" aria-label="Föregående bana">◀◀</button>
@@ -128,6 +132,6 @@
 
   <script src="/vendor/leaflet.js"></script>
   <script src="/vendor/exifr.js"></script>
-  <script src="/app.js?v=12"></script>
+  <script src="/app.js?v=16"></script>
 </body>
 </html>

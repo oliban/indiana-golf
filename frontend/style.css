@@ -229,10 +229,44 @@ body {
 }
 #autoplay { accent-color: var(--red); }
 
-/* Transport: pressed-brass VCR keys sitting on the chart */
+/* The ledger: rounds timeline + HCP plot pinned across the top of the map */
+#ledger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5.5rem;
+  z-index: 460;
+  background:
+    linear-gradient(rgba(140, 109, 47, .07), rgba(140, 109, 47, .07)),
+    var(--parchment);
+  border-bottom: 2px solid var(--brass);
+  box-shadow: 0 6px 18px rgba(58, 45, 28, .3);
+}
+#ledger svg { display: block; width: 100%; height: 100%; }
+#ledger .ledger-dot { cursor: pointer; }
+#ledger .ledger-dot:hover { stroke-width: 3; }
+#ledger .ledger-dot.current { fill: var(--red); stroke: #7b241c; }
+.ledger-tick {
+  font-family: "American Typewriter", "Courier New", monospace;
+  font-size: 9px;
+  fill: var(--ink-faded);
+  letter-spacing: .08em;
+}
+.ledger-hcp {
+  font-family: "American Typewriter", "Courier New", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+/* Leaflet's zoom control must clear the ledger */
+#map .leaflet-top { top: 5.5rem; }
+
+/* Transport: pressed-brass VCR keys sitting on the chart, under the ledger */
 #transport {
   position: absolute;
-  top: .9rem;
+  top: 6.2rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 460;

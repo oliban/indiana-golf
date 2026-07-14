@@ -419,6 +419,7 @@ async function travel(i) {
   J.path.push(b);
   line().setLatLngs(J.path);
   const ms = Math.min(3200, 1000 + 350 * Math.log2(1 + distKm(a, b)));
+  ledgerAt(i + 1, ms);  // the playhead travels with the camera, not after it
   await Promise.all([
     flyTo(b, STOP_ZOOM, ms),
     revealLine(prevLen, ms),
@@ -449,6 +450,7 @@ function settleAt(i) {
   J.at = i;
   showJourneyCard(J.stops[i]);
   updateTransport();
+  ledgerAt(i);
   warmNextLeg(i);
   clearTimeout(J.timer);
   if (autoplayOn() && i < J.stops.length - 1) {
@@ -539,6 +541,220 @@ async function playJourney() {
   await flyTo(stops[0].coords, STOP_ZOOM, flyMs(MAP.getZoom() - STOP_ZOOM));
   await markStop(0);
   settleAt(0);
+}
+
+// =========================================================================
+// The ledger: rounds timeline + HCP step line across the top of the map.
+// One shared time axis, two lanes. Idle: full career at a glance. During
+// playback: the HCP ink is only written up to the playhead.
+// =========================================================================
+
+const INK = { red: "#a4331f", darkRed: "#7b241c", olive: "#5c6b3c",
+              oliveEdge: "#4a5630", faded: "#7a6547", brass: "#8c6d2f" };
+
+let LEDGER = null;
+let LEDGER_ANIM = null;
+
+// Every round that moved the handicap, in play order — same source the
+// aggregate uses for deltas.
+function hcpSeries() {
+  const pts = [];
+  for (const c of DATA.courses) {
+    for (const r of c.rounds) {
+      if (r.hcpAfter != null && (r.time || r.date)) {
+        pts.push({ t: Date.parse(r.time || r.date), v: r.hcpAfter });
+      }
+    }
+  }
+  pts.sort((a, b) => a.t - b.t);
+  return pts;
+}
+
+function renderLedger() {
+  const box = document.getElementById("ledger");
+  const svg = document.getElementById("ledger-svg");
+  const stops = journeyWaypoints(DATA);
+  const hcps = hcpSeries();
+  if (!stops.length) {
+    box.hidden = true;
+    LEDGER = null;
+    return;
+  }
+  box.hidden = false;
+  const W = box.clientWidth || 800;
+  const H = box.clientHeight || 88;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const times = stops.map((s) => Date.parse(s.when)).concat(hcps.map((h) => h.t));
+  let t0 = Math.min(...times);
+  let t1 = Math.max(...times);
+  const span = Math.max(t1 - t0, 86400000);
+  t0 -= span * 0.02;
+  t1 += span * 0.02;
+  const PADL = 46;
+  const PADR = 54;
+  const xOf = (t) => PADL + ((t - t0) / (t1 - t0)) * (W - PADL - PADR);
+
+  const DOT_Y = 22;
+  const TOP = 38;
+  const BOT = H - 20;
+  let vmin = Infinity;
+  let vmax = -Infinity;
+  for (const h of hcps) {
+    vmin = Math.min(vmin, h.v);
+    vmax = Math.max(vmax, h.v);
+  }
+  if (!hcps.length) { vmin = 0; vmax = 1; }
+  const vpad = (vmax - vmin) * 0.12 || 1;
+  const yOf = (v) => BOT - ((v - (vmin - vpad)) / ((vmax - vmin) + 2 * vpad)) * (BOT - TOP);
+
+  const parts = [];
+  // Year hairlines — recessive, thinned when the career spans decades.
+  const yr0 = new Date(t0).getFullYear() + 1;
+  const yr1 = new Date(t1).getFullYear();
+  const step = Math.max(1, Math.ceil((yr1 - yr0 + 1) / 8));
+  for (let yy = yr0; yy <= yr1; yy += step) {
+    const px = xOf(Date.parse(`${yy}-01-01`));
+    parts.push(`<line x1="${px}" y1="10" x2="${px}" y2="${H - 14}"
+      stroke="${INK.brass}" stroke-opacity=".28"/>`);
+    parts.push(`<text x="${px}" y="${H - 5}" text-anchor="middle"
+      class="ledger-tick">${yy}</text>`);
+  }
+  parts.push(`<text x="10" y="${DOT_Y + 4}" class="ledger-tick">⛳</text>`);
+  parts.push(`<text x="10" y="${(TOP + BOT) / 2 + 3}" class="ledger-tick">HCP</text>`);
+  parts.push(`<line x1="${PADL - 8}" y1="${DOT_Y}" x2="${W - PADR + 8}" y2="${DOT_Y}"
+    stroke="${INK.brass}" stroke-opacity=".45"/>`);
+
+  if (hcps.length) {
+    let d = `M ${xOf(hcps[0].t)} ${yOf(hcps[0].v)}`;
+    for (let i = 1; i < hcps.length; i++) {
+      d += ` H ${xOf(hcps[i].t)} V ${yOf(hcps[i].v)}`;
+    }
+    d += ` H ${xOf(t1)}`;
+    parts.push(`<clipPath id="hcp-clip">
+      <rect id="hcp-clip-rect" x="0" y="0" width="${W}" height="${H}"/>
+    </clipPath>`);
+    parts.push(`<g clip-path="url(#hcp-clip)">
+      <path d="${d}" fill="none" stroke="${INK.red}" stroke-width="2"
+        stroke-linecap="round"/>
+    </g>`);
+    const first = hcps[0];
+    const last = hcps[hcps.length - 1];
+    parts.push(`<text x="${xOf(first.t) - 6}" y="${yOf(first.v) + 3}"
+      text-anchor="end" class="ledger-hcp">${fmtHcp(first.v)}</text>`);
+    parts.push(`<text x="${W - PADR + 12}" y="${yOf(last.v) + 3}"
+      class="ledger-hcp">${fmtHcp(last.v)}</text>`);
+  }
+
+  // Dots go last so they sit above the hairlines; the needle above all.
+  // Rounds days apart land on the same pixel at career scale — stack them
+  // vertically so each stays visible and clickable.
+  const LEVELS = [0, -8, 8, -14, 14];  // stays clear of the HCP lane below
+  let lastX = -Infinity;
+  let level = 0;
+  stops.forEach((s, i) => {
+    const px = xOf(Date.parse(s.when));
+    level = px - lastX < 10 ? (level + 1) % LEVELS.length : 0;
+    lastX = px;
+    const hcpBit = s.round && s.round.hcpAfter != null
+      ? ` · HCP ${fmtHcp(s.round.hcpAfter)}` : "";
+    parts.push(`<circle class="ledger-dot" data-i="${i}"
+      cx="${px}" cy="${DOT_Y + LEVELS[level]}" r="4.5"
+      fill="${INK.olive}" stroke="${INK.oliveEdge}" stroke-width="1.5">
+      <title>${esc(s.club)} · ${esc(s.date)}${hcpBit}</title>
+    </circle>`);
+  });
+  parts.push(`<line id="ledger-needle" x1="0" y1="8" x2="0" y2="${H - 14}"
+    stroke="${INK.darkRed}" stroke-width="1.5" opacity="0"/>`);
+  parts.push(`<text id="ledger-needle-hcp" class="ledger-hcp" y="17"
+    opacity="0"></text>`);
+  svg.innerHTML = parts.join("");
+
+  svg.querySelectorAll(".ledger-dot").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      const i = +dot.dataset.i;
+      if (J) {
+        if (!J.busy) jumpTo(i);
+        return;
+      }
+      const s = stops[i];
+      MAP.setView(s.coords, STOP_ZOOM);
+      showJourneyCard(s);
+    });
+  });
+
+  LEDGER = { stops, xOf, W, hcps, pos: null };
+  if (J) ledgerAt(J.at, 0);
+  else ledgerIdle();
+}
+
+function ledgerIdle() {
+  if (!LEDGER) return;
+  cancelAnimationFrame(LEDGER_ANIM);
+  LEDGER.pos = null;
+  const clip = document.getElementById("hcp-clip-rect");
+  const needle = document.getElementById("ledger-needle");
+  const label = document.getElementById("ledger-needle-hcp");
+  if (clip) clip.setAttribute("width", LEDGER.W);
+  if (needle) needle.setAttribute("opacity", "0");
+  if (label) label.setAttribute("opacity", "0");
+  document.querySelectorAll(".ledger-dot.current")
+    .forEach((d) => d.classList.remove("current"));
+}
+
+// Slide the playhead to stop i, writing the HCP ink up to it. ms should
+// match whatever camera move it accompanies, so both arrive together.
+function ledgerAt(i, ms = 1400) {
+  if (!LEDGER) return;
+  const clip = document.getElementById("hcp-clip-rect");
+  const needle = document.getElementById("ledger-needle");
+  if (!needle) return;
+  const px = LEDGER.xOf(Date.parse(LEDGER.stops[i].when));
+  const from = LEDGER.pos == null ? px : LEDGER.pos;
+  LEDGER.pos = px;
+  document.querySelectorAll(".ledger-dot").forEach((d) =>
+    d.classList.toggle("current", +d.dataset.i === i));
+
+  // The label rides along showing the HCP of the stop being LEFT and flips
+  // to the new value only on arrival — the handicap changes when you get
+  // there. A stop with no registered result shows the HCP prevailing at
+  // that date (looked up in the timeline, so jumping backwards is right
+  // too). A zero-distance move commits instantly, which also makes the
+  // post-landing settle a safety net if a travel animation was cut short.
+  const label = document.getElementById("ledger-needle-hcp");
+  const t = Date.parse(LEDGER.stops[i].when);
+  let hcp = null;
+  for (const h of LEDGER.hcps) {
+    if (h.t <= t) hcp = h.v;
+    else break;
+  }
+  const arrivedText = hcp != null ? `HCP ${fmtHcp(hcp)}` : "";
+  if (from === px) ms = 0;
+  if (label) label.textContent = LEDGER.labelNow || "";
+
+  cancelAnimationFrame(LEDGER_ANIM);
+  const start = performance.now();
+  function frame(now) {
+    const f = ms ? Math.min(1, (now - start) / ms) : 1;
+    const cur = from + (px - from) * EASE(f);
+    needle.setAttribute("transform", `translate(${cur},0)`);
+    needle.setAttribute("opacity", "1");
+    if (label) {
+      if (f >= 1) {
+        label.textContent = arrivedText;
+        LEDGER.labelNow = arrivedText;
+        const flip = px > LEDGER.W - 78;  // don't run off the right edge
+        label.setAttribute("text-anchor", flip ? "end" : "start");
+        label.dataset.dx = flip ? "-6" : "6";
+      }
+      label.setAttribute("transform",
+        `translate(${cur + (+label.dataset.dx || 6)},0)`);
+      label.setAttribute("opacity", label.textContent ? "1" : "0");
+    }
+    if (clip) clip.setAttribute("width", Math.max(0, cur));
+    if (f < 1) LEDGER_ANIM = requestAnimationFrame(frame);
+  }
+  LEDGER_ANIM = requestAnimationFrame(frame);
 }
 
 function wireTransport() {
@@ -1254,6 +1470,12 @@ function wireLanding() {
       renderPanel(DATA);
     } else {
       MAP.invalidateSize();
+    }
+    renderLedger();
+  });
+  window.addEventListener("resize", () => {
+    if (MAP && DATA && !document.getElementById("map-view").hidden) {
+      renderLedger();
     }
   });
   document.getElementById("back-landing").addEventListener("click", () => {
