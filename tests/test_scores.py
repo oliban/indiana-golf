@@ -45,6 +45,41 @@ def test_score_marker_becomes_a_partner():
         {"name": "Joel Sörensson", "hcp": None, "personId": "c2ab3bf7"}]
 
 
+def _hole(number, score, points, scaled, par=3):
+    return {"number": number, "par": par, "score": score, "brutto": score,
+            "points": points, "isScaled": scaled}
+
+
+def test_scaled_nine_holer_shows_what_was_actually_played():
+    # WHS pads a 9-holer with phantom holes; the card must not show them.
+    scaled = dict(SCORE, points=39, brutto=80, par=54, isScaled=True, holes=[
+        _hole(1, 4, 3, False), _hole(2, 5, 2, False), _hole(3, 4, 3, False),
+        _hole(4, 4, 3, False), _hole(5, 4, 3, False), _hole(6, 6, 1, False),
+        _hole(7, 4, 3, False), _hole(8, 6, 1, False), _hole(9, 4, 3, False),
+        _hole(10, 6, 1, True), _hole(11, 4, 2, True), _hole(12, 4, 2, True),
+        _hole(13, 4, 2, True), _hole(14, 4, 2, True), _hole(15, 4, 2, True),
+        _hole(16, 4, 2, True), _hole(17, 5, 2, True), _hole(18, 4, 2, True),
+    ])
+    info = score_to_round(scaled)["bookingInfo"]
+    assert info["points"] == 22
+    assert info["brutto"] == 41
+    assert info["par"] == 27
+
+
+def test_full_round_with_hole_detail_is_untouched():
+    full = dict(SCORE, points=36, brutto=90, par=72, numberOfHolesPlayed=18,
+                holes=[_hole(n, 5, 2, False, par=4) for n in range(1, 19)])
+    info = score_to_round(full)["bookingInfo"]
+    assert info["points"] == 36
+    assert info["brutto"] == 90
+    assert info["par"] == 72
+
+
+def test_score_without_hole_detail_keeps_reported_totals():
+    info = score_to_round(SCORE)["bookingInfo"]
+    assert info["points"] == 36
+
+
 def test_score_without_marker_has_no_players():
     s = dict(SCORE, markerName=None, markerId=None)
     assert score_to_round(s)["bookingInfo"]["players"] == []

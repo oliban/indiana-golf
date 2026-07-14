@@ -1,8 +1,13 @@
 """CLI probe: verify MinGolf access with real credentials, report history depth.
 
-Usage: python -m backend.probe   (credentials prompted, never stored/echoed)
+Usage: python -m backend.probe                       (summary)
+       python -m backend.probe --raw-scores CLUB     (dump raw HCP score
+                                 records for clubs matching the substring)
+Credentials are prompted, never stored/echoed.
 """
+import argparse
 import getpass
+import json
 
 from backend.aggregate import aggregate
 from backend.mingolf import InvalidCredentials, MinGolfClient, MinGolfError
@@ -29,6 +34,11 @@ def summarize(data):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raw-scores", metavar="CLUB", default=None,
+                        help="dump raw HCP score records for matching clubs")
+    args = parser.parse_args()
+
     golf_id = input("Golf-ID (YYMMDD-XXX): ").strip()
     password = getpass.getpass("Lösenord: ")
     client = MinGolfClient()
@@ -36,6 +46,14 @@ def main():
         client.login(golf_id, password)
         profile = client.fetch_profile()
         print(f"Inloggad som {profile.get('firstName')} {profile.get('lastName')}")
+        if args.raw_scores:
+            needle = args.raw_scores.lower()
+            scores = client.fetch_all_scores()
+            hits = [s for s in scores
+                    if needle in (s.get("clubName") or "").lower()]
+            print(f"{len(hits)} träffar av {len(scores)} scorekort:")
+            print(json.dumps(hits, ensure_ascii=False, indent=2))
+            return
         print("Hämtar ronder (kan ta en stund)...")
         played = client.fetch_all_played_rounds()
     except InvalidCredentials:

@@ -7,6 +7,25 @@ record at /hcp/api/Persons/scores. Their shape differs, so convert and merge.
 from datetime import datetime, timedelta, timezone
 
 
+def _unscaled(score):
+    """The round as actually played, from the per-hole detail.
+
+    WHS scales a 9-hole round to an 18-hole equivalent before it touches the
+    handicap: phantom holes marked isScaled pad the card, inflating points,
+    brutto and par (22p/41 slag on 9 holes reads as 39p/80 slag). The player
+    should see what they shot, so sum only the real holes.
+    """
+    holes = score.get("holes") or []
+    real = [h for h in holes if not h.get("isScaled")]
+    if not real or len(real) == len(holes):
+        return None
+    return {
+        "points": sum(h.get("points") or 0 for h in real),
+        "brutto": sum(h.get("brutto") or 0 for h in real),
+        "par": sum(h.get("par") or 0 for h in real),
+    }
+
+
 def score_to_round(score):
     """Convert one HCP score record into the booking shape."""
     when = score.get("date") or score.get("teeTime") or ""
@@ -14,6 +33,7 @@ def score_to_round(score):
     holes = score.get("numberOfHolesPlayed")
     if holes and holes != 18:
         round_type = f"{round_type} ({holes} hål)"
+    real = _unscaled(score)
 
     # The marker signs your card, so they played with you. The scoring record
     # names only them — the rest of the group is not recorded here.
@@ -35,10 +55,10 @@ def score_to_round(score):
         "roundType": round_type,
         "bookingInfo": {
             "bookingId": score.get("id"),
-            "points": score.get("points"),
+            "points": real["points"] if real else score.get("points"),
             "hcpResult": score.get("newHcp"),
-            "brutto": score.get("brutto"),
-            "par": score.get("par"),
+            "brutto": real["brutto"] if real else score.get("brutto"),
+            "par": real["par"] if real else score.get("par"),
             "holesPlayed": score.get("numberOfHolesPlayed"),
             "players": players,
         },
