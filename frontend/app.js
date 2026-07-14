@@ -418,7 +418,15 @@ async function travel(i) {
   const prevLen = el && el.getTotalLength ? el.getTotalLength() : 0;
   J.path.push(b);
   line().setLatLngs(J.path);
-  const ms = Math.min(3200, 1000 + 350 * Math.log2(1 + distKm(a, b)));
+  let ms = Math.min(3200, 1000 + 350 * Math.log2(1 + distKm(a, b)));
+  // A leg that skips a whole off-season earns a film time card — held a
+  // beat longer so the seasons visibly turn before the next tee shot.
+  const season = seasonTitle(Date.parse(J.stops[i].when),
+                             Date.parse(J.stops[i + 1].when));
+  if (season) {
+    ms = Math.max(ms, 2800);
+    showSeasonTitle(season, ms);
+  }
   ledgerAt(i + 1, ms);  // the playhead travels with the camera, not after it
   await Promise.all([
     flyTo(b, STOP_ZOOM, ms),
@@ -552,6 +560,63 @@ async function playJourney() {
 const INK = { red: "#a4331f", darkRed: "#7b241c", olive: "#5c6b3c",
               oliveEdge: "#4a5630", faded: "#7a6547", brass: "#8c6d2f" };
 
+// A pause longer than this between rounds counts as an off-season: the
+// ledger compresses it, and the journey marks it with a season intertitle.
+const SEASON_GAP_MS = 75 * 86400000;
+
+const SV_NUM = ["", "en", "två", "tre", "fyra", "fem",
+                "sex", "sju", "åtta", "nio", "tio"];
+
+// The film-style time card for a long pause: which seasons slipped by
+// between two stops, or null if the gap is too short to mention.
+function seasonTitle(tA, tB) {
+  if (!(tB - tA > SEASON_GAP_MS)) return null;
+  const winters = new Date(tB).getFullYear() - new Date(tA).getFullYear();
+  if (winters <= 0) {
+    const months = Math.max(2, Math.round((tB - tA) / 2629800000));
+    return { text: `${months} månader senare …`, winter: false };
+  }
+  if (winters === 1) {
+    const y = new Date(tA).getFullYear();
+    const y2 = String((y + 1) % 100).padStart(2, "0");
+    return { text: `Vintern ${y}–${y2} …`, winter: true };
+  }
+  const n = winters <= 10 ? SV_NUM[winters] : String(winters);
+  return { text: `${n[0].toUpperCase()}${n.slice(1)} vintrar senare …`,
+           winter: true };
+}
+
+let SEASON_TIMER = null;
+
+// Fade the intertitle in over the travelling camera and pull it before
+// landing; winter cards get a flurry of drifting snowflakes.
+function showSeasonTitle(season, ms) {
+  const box = document.getElementById("season-title");
+  const text = document.getElementById("season-text");
+  if (!box || !text) return;
+  text.textContent = season.text;
+  box.querySelectorAll(".snowflake").forEach((f) => f.remove());
+  if (season.winter && !reducedMotion()) {
+    for (let i = 0; i < 10; i++) {
+      const f = document.createElement("span");
+      f.className = "snowflake";
+      f.textContent = "❄";
+      f.style.left = `${6 + Math.random() * 88}%`;
+      f.style.animationDelay = `${Math.random() * 1.2}s`;
+      f.style.animationDuration = `${2.2 + Math.random() * 1.6}s`;
+      f.style.fontSize = `${0.7 + Math.random() * 0.9}rem`;
+      box.appendChild(f);
+    }
+  }
+  box.hidden = false;
+  requestAnimationFrame(() => box.classList.add("show"));
+  clearTimeout(SEASON_TIMER);
+  SEASON_TIMER = setTimeout(() => {
+    box.classList.remove("show");
+    setTimeout(() => { box.hidden = true; }, 650);
+  }, Math.max(ms - 400, 1200));
+}
+
 let LEDGER = null;
 let LEDGER_ANIM = null;
 
@@ -586,14 +651,49 @@ function renderLedger() {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
   const times = stops.map((s) => Date.parse(s.when)).concat(hcps.map((h) => h.t));
-  let t0 = Math.min(...times);
-  let t1 = Math.max(...times);
-  const span = Math.max(t1 - t0, 86400000);
-  t0 -= span * 0.02;
-  t1 += span * 0.02;
+  const sorted = [...new Set(times)].sort((x, y) => x - y);
+
+  // The time axis is piecewise: months with no golf (the Swedish winter,
+  // mostly) collapse to a narrow break so the playing seasons get the width.
+  // Each active span keeps a linear scale inside itself.
+  const spans = [];
+  let sa = sorted[0];
+  let pv = sorted[0];
+  for (const t of sorted) {
+    if (t - pv > SEASON_GAP_MS) { spans.push({ a: sa, b: pv }); sa = t; }
+    pv = t;
+  }
+  spans.push({ a: sa, b: pv });
+  const PAD_END = 10 * 86400000;
+  spans[0].a -= PAD_END;
+  spans[spans.length - 1].b += PAD_END;
+
   const PADL = 46;
   const PADR = 54;
-  const xOf = (t) => PADL + ((t - t0) / (t1 - t0)) * (W - PADL - PADR);
+  const Wd = W - PADL - PADR;
+  const nGaps = spans.length - 1;
+  const GAP_W = nGaps ? Math.min(26, (Wd * 0.3) / nGaps) : 0;
+  const MIN_SPAN = 20 * 86400000;  // a lone-round season still gets a slot
+  const durs = spans.map((s) => Math.max(s.b - s.a, MIN_SPAN));
+  const durSum = durs.reduce((x, y) => x + y, 0);
+  let cx = PADL;
+  spans.forEach((s, i) => {
+    s.x = cx;
+    s.w = (durs[i] / durSum) * (Wd - nGaps * GAP_W);
+    cx += s.w + GAP_W;
+  });
+  const xEnd = PADL + Wd;
+  const xOf = (t) => {
+    if (t <= spans[0].a) return spans[0].x;
+    for (let i = 0; i < spans.length; i++) {
+      const s = spans[i];
+      if (t <= s.b) return s.x + ((t - s.a) / Math.max(s.b - s.a, 1)) * s.w;
+      const nxt = spans[i + 1];
+      if (!nxt) break;
+      if (t < nxt.a) return s.x + s.w + ((t - s.b) / (nxt.a - s.b)) * GAP_W;
+    }
+    return xEnd;
+  };
 
   const DOT_Y = 22;
   const TOP = 38;
@@ -609,12 +709,25 @@ function renderLedger() {
   const yOf = (v) => BOT - ((v - (vmin - vpad)) / ((vmax - vmin) + 2 * vpad)) * (BOT - TOP);
 
   const parts = [];
-  // Year hairlines — recessive, thinned when the career spans decades.
-  const yr0 = new Date(t0).getFullYear() + 1;
-  const yr1 = new Date(t1).getFullYear();
-  const step = Math.max(1, Math.ceil((yr1 - yr0 + 1) / 8));
-  for (let yy = yr0; yy <= yr1; yy += step) {
-    const px = xOf(Date.parse(`${yy}-01-01`));
+  // Year hairlines — recessive. New Year's Day usually falls inside a
+  // compressed off-season, so a tick landing in a gap snaps to the start
+  // of the next playing season; where several years share a gap the
+  // latest one wins (that's the year the season is played in).
+  const yr0 = new Date(spans[0].a).getFullYear() + 1;
+  const yr1 = new Date(spans[spans.length - 1].b).getFullYear();
+  const tickAt = new Map();
+  for (let yy = yr0; yy <= yr1; yy++) {
+    const t = Date.parse(`${yy}-01-01`);
+    let px = xOf(t);
+    for (let i = 0; i < nGaps; i++) {
+      if (t > spans[i].b && t < spans[i + 1].a) { px = spans[i + 1].x; break; }
+    }
+    tickAt.set(px, yy);
+  }
+  let lastTick = -Infinity;
+  for (const [px, yy] of [...tickAt.entries()].sort((p, q) => p[0] - q[0])) {
+    if (px - lastTick < 40) continue;
+    lastTick = px;
     parts.push(`<line x1="${px}" y1="10" x2="${px}" y2="${H - 14}"
       stroke="${INK.brass}" stroke-opacity=".28"/>`);
     parts.push(`<text x="${px}" y="${H - 5}" text-anchor="middle"
@@ -624,13 +737,29 @@ function renderLedger() {
   parts.push(`<text x="10" y="${(TOP + BOT) / 2 + 3}" class="ledger-tick">HCP</text>`);
   parts.push(`<line x1="${PADL - 8}" y1="${DOT_Y}" x2="${W - PADR + 8}" y2="${DOT_Y}"
     stroke="${INK.brass}" stroke-opacity=".45"/>`);
+  // Break marks where the axis is compressed: a snowflake if the pause
+  // spans a winter, an axis-break slash for a mid-season lull.
+  for (let i = 0; i < nGaps; i++) {
+    const gx = spans[i].x + spans[i].w + GAP_W / 2;
+    const winter = new Date(spans[i + 1].a).getFullYear() >
+                   new Date(spans[i].b).getFullYear();
+    if (winter) {
+      parts.push(`<text x="${gx}" y="${DOT_Y + 4}" text-anchor="middle"
+        class="ledger-snow">❄</text>`);
+    } else {
+      parts.push(`<line class="ledger-gap" x1="${gx - 4}" y1="${DOT_Y + 5}"
+        x2="${gx}" y2="${DOT_Y - 5}"/>`);
+      parts.push(`<line class="ledger-gap" x1="${gx}" y1="${DOT_Y + 5}"
+        x2="${gx + 4}" y2="${DOT_Y - 5}"/>`);
+    }
+  }
 
   if (hcps.length) {
     let d = `M ${xOf(hcps[0].t)} ${yOf(hcps[0].v)}`;
     for (let i = 1; i < hcps.length; i++) {
       d += ` H ${xOf(hcps[i].t)} V ${yOf(hcps[i].v)}`;
     }
-    d += ` H ${xOf(t1)}`;
+    d += ` H ${xEnd}`;
     parts.push(`<clipPath id="hcp-clip">
       <rect id="hcp-clip-rect" x="0" y="0" width="${W}" height="${H}"/>
     </clipPath>`);
@@ -666,8 +795,12 @@ function renderLedger() {
   });
   parts.push(`<line id="ledger-needle" x1="0" y1="8" x2="0" y2="${H - 14}"
     stroke="${INK.darkRed}" stroke-width="1.5" opacity="0"/>`);
-  parts.push(`<text id="ledger-needle-hcp" class="ledger-hcp" y="17"
-    opacity="0"></text>`);
+  // The label rides on an opaque parchment plate so a cluster of round
+  // dots underneath can't make it unreadable.
+  parts.push(`<g id="ledger-needle-tag" opacity="0">
+    <rect id="ledger-tag-bg" x="6" y="6" width="60" height="15" rx="3"/>
+    <text id="ledger-needle-hcp" class="ledger-hcp" x="11" y="17"></text>
+  </g>`);
   svg.innerHTML = parts.join("");
 
   svg.querySelectorAll(".ledger-dot").forEach((dot) => {
@@ -683,7 +816,7 @@ function renderLedger() {
     });
   });
 
-  LEDGER = { stops, xOf, W, hcps, pos: null };
+  LEDGER = { stops, xOf, W, hcps, pos: null, flip: false };
   if (J) ledgerAt(J.at, 0);
   else ledgerIdle();
 }
@@ -694,10 +827,10 @@ function ledgerIdle() {
   LEDGER.pos = null;
   const clip = document.getElementById("hcp-clip-rect");
   const needle = document.getElementById("ledger-needle");
-  const label = document.getElementById("ledger-needle-hcp");
+  const tag = document.getElementById("ledger-needle-tag");
   if (clip) clip.setAttribute("width", LEDGER.W);
   if (needle) needle.setAttribute("opacity", "0");
-  if (label) label.setAttribute("opacity", "0");
+  if (tag) tag.setAttribute("opacity", "0");
   document.querySelectorAll(".ledger-dot.current")
     .forEach((d) => d.classList.remove("current"));
 }
@@ -730,7 +863,11 @@ function ledgerAt(i, ms = 1400) {
   }
   const arrivedText = hcp != null ? `HCP ${fmtHcp(hcp)}` : "";
   if (from === px) ms = 0;
-  if (label) label.textContent = LEDGER.labelNow || "";
+  const tag = document.getElementById("ledger-needle-tag");
+  if (label) {
+    label.textContent = LEDGER.labelNow || "";
+    layoutNeedleTag(LEDGER.flip);
+  }
 
   cancelAnimationFrame(LEDGER_ANIM);
   const start = performance.now();
@@ -739,22 +876,33 @@ function ledgerAt(i, ms = 1400) {
     const cur = from + (px - from) * EASE(f);
     needle.setAttribute("transform", `translate(${cur},0)`);
     needle.setAttribute("opacity", "1");
-    if (label) {
+    if (tag && label) {
       if (f >= 1) {
         label.textContent = arrivedText;
         LEDGER.labelNow = arrivedText;
-        const flip = px > LEDGER.W - 78;  // don't run off the right edge
-        label.setAttribute("text-anchor", flip ? "end" : "start");
-        label.dataset.dx = flip ? "-6" : "6";
+        LEDGER.flip = px > LEDGER.W - 90;  // don't run off the right edge
+        layoutNeedleTag(LEDGER.flip);
       }
-      label.setAttribute("transform",
-        `translate(${cur + (+label.dataset.dx || 6)},0)`);
-      label.setAttribute("opacity", label.textContent ? "1" : "0");
+      tag.setAttribute("transform", `translate(${cur},0)`);
+      tag.setAttribute("opacity", label.textContent ? "1" : "0");
     }
     if (clip) clip.setAttribute("width", Math.max(0, cur));
     if (f < 1) LEDGER_ANIM = requestAnimationFrame(frame);
   }
   LEDGER_ANIM = requestAnimationFrame(frame);
+}
+
+// Fit the parchment plate to the label text; flipped, it hangs off the
+// needle's left side instead of the right.
+function layoutNeedleTag(flip) {
+  const bg = document.getElementById("ledger-tag-bg");
+  const label = document.getElementById("ledger-needle-hcp");
+  if (!bg || !label) return;
+  const tw = label.getComputedTextLength ? label.getComputedTextLength() : 48;
+  const w = tw + 10;
+  bg.setAttribute("width", w);
+  bg.setAttribute("x", flip ? -(w + 6) : 6);
+  label.setAttribute("x", flip ? -(w + 1) : 11);
 }
 
 function wireTransport() {

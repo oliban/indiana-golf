@@ -259,6 +259,60 @@ body {
   font-weight: 600;
   fill: var(--ink);
 }
+/* The playhead's HCP plate: opaque parchment so it reads over dot pile-ups */
+#ledger-tag-bg {
+  fill: var(--parchment);
+  stroke: var(--brass);
+  stroke-opacity: .6;
+}
+/* Axis-break marks where an off-season has been compressed away */
+.ledger-gap {
+  stroke: var(--brass);
+  stroke-opacity: .55;
+  stroke-width: 1.2;
+}
+.ledger-snow {
+  font-size: 10px;
+  fill: #5b7286;
+  opacity: .85;
+}
+
+/* Season intertitle: a silent-film time card shown while the camera
+   travels across an off-season gap */
+#season-title {
+  position: absolute;
+  inset: 0;
+  z-index: 455;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center,
+    rgba(43, 31, 18, .15) 30%, rgba(43, 31, 18, .62) 100%);
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+#season-title.show { opacity: 1; }
+#season-text {
+  font-family: Copperplate, "Copperplate Gothic Light", Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  color: var(--parchment);
+  letter-spacing: .08em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .65);
+}
+.snowflake {
+  position: absolute;
+  top: -2.5rem;
+  color: var(--parchment);
+  opacity: .85;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+  animation: snowfall linear forwards;
+}
+@keyframes snowfall {
+  from { transform: translateY(0) rotate(0deg); }
+  to   { transform: translateY(105vh) rotate(240deg); }
+}
 
 /* Leaflet's zoom control must clear the ledger */
 #map .leaflet-top { top: 5.5rem; }
